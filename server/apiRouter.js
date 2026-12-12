@@ -437,12 +437,12 @@ export async function handleApiRequest(req, res, next) {
 
         const savedLead = inserted && inserted[0] ? inserted[0] : newLeadRecord;
 
-        // Dispatch background notification alert without blocking HTTP response
+        // Dispatch email notification before returning so Vercel serverless does not freeze early
         try {
-          sendLeadNotification(savedLead).catch((notifyErr) => {
-            console.error('[Notification] Error in background dispatch:', notifyErr?.message);
-          });
-        } catch (e) {}
+          await sendLeadNotification(savedLead);
+        } catch (notifyErr) {
+          console.error('[Notification] Error in dispatch:', notifyErr?.message);
+        }
 
         res.statusCode = 201;
         return res.end(JSON.stringify({ success: true, lead: savedLead, isLive: true }));

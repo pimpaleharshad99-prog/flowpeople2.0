@@ -4,12 +4,13 @@
 // Dispatches immediate alerts via Email (SMTP / Gmail) and Webhooks
 // =====================================================================
 import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const DEFAULT_ADMIN_EMAIL = 'pimpaleg80@gmail.com';
-const SECONDARY_ADMIN_EMAIL = 'hqfluxora@gmail.com';
+const DEFAULT_ADMIN_EMAIL = 'pimpaleharshad99@gmail.com';
+const DEFAULT_EMAIL_FROM = 'Fluxora <onboarding@resend.dev>';
 
 /**
  * Create SMTP transporter if credentials exist in environment
@@ -40,9 +41,13 @@ function createTransporter() {
  */
 export async function sendLeadNotification(lead) {
   const adminEmail = process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL;
-  const notificationRecipients = [adminEmail, SECONDARY_ADMIN_EMAIL].filter(Boolean).join(', ');
+  const emailFrom = process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
+  const recipients = adminEmail
+    .split(',')
+    .map((e) => e.trim())
+    .filter(Boolean);
 
-  const subject = `🔔 [FlowPeople Lead] New Inquiry: ${lead.full_name || 'Prospect'} (${lead.interested_plan || 'Custom Plan'})`;
+  const subject = `🔔 [Fluxora Lead] New Inquiry: ${lead.full_name || 'Prospect'} (${lead.interested_plan || lead.inquiry_type || 'Custom Plan'})`;
 
   const htmlContent = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 16px; background-color: #FFFFFF; color: #0F172A;">
@@ -100,19 +105,19 @@ export async function sendLeadNotification(lead) {
       </div>` : ''}
 
       <div style="text-align: center; margin: 28px 0 16px;">
-        <a href="https://flowpeoplefluxora.vercel.app/admin" style="background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%); color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 28px; border-radius: 9999px; display: inline-block;">
+        <a href="https://fluxorahq.vercel.app/vault/admin" style="background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%); color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 28px; border-radius: 9999px; display: inline-block;">
           Open Admin Dashboard &rarr;
         </a>
       </div>
 
       <div style="border-top: 1px solid #E2E8F0; padding-top: 14px; font-size: 12px; color: #94A3B8; text-align: center;">
-        Sent automatically by FlowPeople Inquiry Engine • Powered by Supabase PostgreSQL
+        Sent automatically by Fluxora Inquiry Engine • Powered by Supabase PostgreSQL
       </div>
     </div>
   `;
 
   const textContent = `
-🔔 NEW FLOWPEOPLE INQUIRY
+🔔 NEW FLUXORA INQUIRY
 ========================================
 Full Name: ${lead.full_name || 'Not provided'}
 Email: ${lead.business_email}
@@ -125,23 +130,50 @@ Source: ${lead.source || 'website'}
 Time: ${new Date().toISOString()}
 Message: ${lead.message || 'None'}
 ========================================
-Review in Admin Dashboard: https://flowpeoplefluxora.vercel.app/admin
+Review in Admin Dashboard: https://fluxorahq.vercel.app/vault/admin
   `.trim();
 
-  // 1. Try sending email via SMTP / Gmail if configured
+  // 1. Primary: Send via Resend when RESEND_API_KEY is configured
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey && resendKey !== 're_your_actual_key') {
+    try {
+      const resend = new Resend(resendKey);
+      const { data, error } = await resend.emails.send(
+        {
+          from: emailFrom,
+          to: recipients,
+          replyTo: lead.business_email || undefined,
+          subject,
+          html: htmlContent,
+          text: textContent,
+        },
+        lead.id ? { idempotencyKey: `lead-${lead.id}` } : undefined
+      );
+      if (error) {
+        console.error('[Notification] Resend API error:', error.message || error);
+      } else {
+        console.log(`[Notification] Resend email sent (id: ${data?.id}) to ${recipients.join(', ')}`);
+        return;
+      }
+    } catch (err) {
+      console.error('[Notification] Resend unexpected error:', err?.message);
+    }
+  }
+
+  // 2. Fallback: SMTP / Gmail if configured
   try {
     const transporter = createTransporter();
     if (transporter) {
       await transporter.sendMail({
-        from: `"FlowPeople Alerts" <${process.env.SMTP_USER || process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL}>`,
-        to: notificationRecipients,
+        from: emailFrom,
+        to: recipients.join(', '),
         subject,
         text: textContent,
         html: htmlContent,
       });
-      console.log(`[Notification] Lead email successfully dispatched to ${notificationRecipients}`);
+      console.log(`[Notification] SMTP email dispatched to ${recipients.join(', ')}`);
     } else {
-      console.log(`[Notification] SMTP not configured. Lead recorded in database: ${lead.full_name} (${lead.business_email})`);
+      console.log(`[Notification] Email provider not configured. Lead recorded: ${lead.full_name} (${lead.business_email})`);
     }
   } catch (err) {
     console.error('[Notification] Failed to send email alert:', err.message);
