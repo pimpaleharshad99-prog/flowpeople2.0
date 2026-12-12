@@ -22,9 +22,9 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem("fluxora_theme") === "light" ? "light" : "dark";
+      return localStorage.getItem("fluxora_theme") === "dark" ? "dark" : "light";
     } catch {
-      return "dark";
+      return "light";
     }
   });
 
