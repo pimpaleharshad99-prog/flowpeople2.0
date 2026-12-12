@@ -134,8 +134,6 @@ export const leadService = {
           saveLocalLeads(cleanLeads);
           return { leads: cleanLeads, isLive: true };
         }
-      } else if (res.status === 401) {
-        return { leads: [], isLive: false, error: 'Unauthorized: Admin authentication required.' };
       }
     } catch (apiErr: any) {
       console.warn('/api/leads fetch error, attempting direct Supabase query fallback:', apiErr?.message);
@@ -155,6 +153,11 @@ export const leadService = {
           saveLocalLeads(cleanLeads);
           return { leads: cleanLeads, isLive: true };
         }
+        if (supabaseError) {
+          return { leads: [], isLive: false, error: supabaseError.message };
+        }
+      } else {
+        return { leads: [], isLive: false, error: 'Unauthorized: Admin authentication required.' };
       }
     } catch (sbErr: any) {
       console.warn('Direct Supabase query error:', sbErr?.message);
@@ -284,12 +287,10 @@ export const leadService = {
         const local = getLocalLeads();
         saveLocalLeads(local.filter((l) => l.id !== id));
         return { success: true, isLive: true };
-      } else {
+      } else if (res.status !== 401) {
         const errJson = await res.json().catch(() => ({}));
         let errMsg = errJson.error;
-        if (res.status === 401) {
-          errMsg = 'Session expired. Please log in again.';
-        } else if (res.status === 404) {
+        if (res.status === 404) {
           errMsg = errJson.error || 'Lead not found or incorrect API route.';
         } else if (res.status >= 500) {
           errMsg = 'Server error. Please try again.';

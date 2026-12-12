@@ -165,6 +165,9 @@ export default function VaultAdminPage() {
       setPaths(pths);
       setLessons(lsns);
       setLeads(leadsRes.leads || []);
+      if (!leadsRes.isLive && leadsRes.error) {
+        flash('err', leadsRes.error);
+      }
       const notesMap: Record<string, string> = {};
       for (const l of leadsRes.leads || []) {
         notesMap[l.id] = l.admin_notes || '';

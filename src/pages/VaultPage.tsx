@@ -3,8 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
-  Download,
-  Eye,
   FileText,
   Search,
   Sparkles,
@@ -133,15 +131,7 @@ export default function VaultPage() {
             )}
           </div>
         </div>
-        <div className="px-5 pb-4 pt-2 flex items-center justify-between text-xs text-[var(--fx-mu)]">
-          <span className="inline-flex items-center gap-3">
-            <span className="inline-flex items-center gap-1">
-              <Eye className="w-3.5 h-3.5" /> {item.views_count}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Download className="w-3.5 h-3.5" /> {item.downloads_count}
-            </span>
-          </span>
+        <div className="px-5 pb-4 pt-2 flex items-center justify-end text-xs text-[var(--fx-mu)]">
           <span className="inline-flex items-center gap-1 text-[var(--fx-tx)] font-medium">
             Open <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
           </span>

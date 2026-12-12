@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, ExternalLink, Eye, FileText } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, FileText } from 'lucide-react';
 import {
   deriveDriveDownloadUrl,
   deriveDrivePreviewUrl,
@@ -117,12 +117,6 @@ export default function VaultResourcePage() {
                 {RESOURCE_TYPE_LABELS[resource.resource_type]}
               </span>
               {category && <span>· {category.name}</span>}
-              <span className="inline-flex items-center gap-1 ml-2">
-                <Eye className="w-3.5 h-3.5" /> {resource.views_count}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Download className="w-3.5 h-3.5" /> {resource.downloads_count}
-              </span>
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight break-words">{resource.title}</h1>
