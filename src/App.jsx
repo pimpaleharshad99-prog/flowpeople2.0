@@ -115,7 +115,7 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AppLayout />
-      <Analytics />
+      <Analytics mode="production" />
     </BrowserRouter>
   );
 }
