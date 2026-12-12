@@ -15,17 +15,18 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
     "@tabler/icons-react": "^3.51.0",
+    "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "dotenv": "^18.0.10",
     "gsap": "^3.12.5",
     "lucide-react": "^0.460.0",
     "motion": "^14.11.1",
-    "nodemailer": "^6.9.16",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.7",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
@@ -37,6 +38,6 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^7.0.2",
-    "vite": "^5.4.11"
+    "vite": "^8.4.2"
   }
 }

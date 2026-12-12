@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -104,9 +105,9 @@ export default function App() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem('fluxora_theme');
-      document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
     } catch {
-      document.documentElement.dataset.theme = 'dark';
+      document.documentElement.dataset.theme = 'light';
     }
   }, []);
 
@@ -114,6 +115,7 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AppLayout />
+      <Analytics />
     </BrowserRouter>
   );
 }
