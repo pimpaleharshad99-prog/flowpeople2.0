@@ -948,15 +948,13 @@ export default function FluxoraHomePage() {
                 </ul>
 
                 <div className="flex flex-wrap gap-3 pt-2">
-                  <a
-                    href="https://flowget.vercel.app"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to="/?service=FluxGet%20Inquiry#contact"
                     className="fx-btn p"
                   >
-                    <span>Explore FluxGet</span>
-                    <ExternalLink size={15} />
-                  </a>
+                    <span>Contact Us</span>
+                    <ArrowRight size={16} />
+                  </Link>
                 </div>
               </div>
             </div>

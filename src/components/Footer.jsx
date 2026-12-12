@@ -163,14 +163,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <a
-                  href="https://flowget.vercel.app"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to="/?service=FluxGet%20Inquiry#contact"
                   className="hover:text-[var(--fx-tx)] transition"
                 >
                   FluxGet by Fluxora
-                </a>
+                </Link>
               </li>
               <li>
                 <Link to="/vault" className="hover:text-[var(--fx-tx)] transition">
