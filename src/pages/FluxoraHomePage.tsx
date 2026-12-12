@@ -948,12 +948,12 @@ export default function FluxoraHomePage() {
                 </ul>
 
                 <div className="flex flex-wrap gap-3 pt-2">
-                  <Link
-                    to="/?service=FluxGet%20Inquiry#contact"
-                    className="fx-btn p"
-                  >
-                    <span>Contact Us</span>
+                  <Link to="/fluxget" className="fx-btn p">
+                    <span>Explore FluxGet</span>
                     <ArrowRight size={16} />
+                  </Link>
+                  <Link to="/?service=FluxGet%20Early%20Access#contact" className="fx-btn g">
+                    Request Early Access
                   </Link>
                 </div>
               </div>

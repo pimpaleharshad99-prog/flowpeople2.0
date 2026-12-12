@@ -164,7 +164,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/?service=FluxGet%20Inquiry#contact"
+                  to="/fluxget"
                   className="hover:text-[var(--fx-tx)] transition"
                 >
                   FluxGet by Fluxora

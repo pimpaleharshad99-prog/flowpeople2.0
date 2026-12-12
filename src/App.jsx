@@ -8,6 +8,7 @@ import ScrollToTop from './components/ScrollToTop';
 import FluxoraHomePage from './pages/FluxoraHomePage';
 import ServiceDetailPage from './pages/ServiceDetailPage';
 import FlowPeoplePage from './pages/FlowPeoplePage';
+import FluxGetPage from './pages/FluxGetPage';
 import LandingHubPage from './pages/LandingHubPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsPage from './pages/TermsPage';
@@ -39,6 +40,7 @@ function AppLayout() {
           <Route path="/" element={<FluxoraHomePage />} />
           <Route path="/services/:slug" element={<ServiceDetailPage />} />
           <Route path="/flowpeople" element={<FlowPeoplePage />} />
+          <Route path="/fluxget" element={<FluxGetPage />} />
           <Route path="/flowpeople-hub" element={<LandingHubPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/gps-attendance" element={<Navigate to="/flowpeople#gps" replace />} />
