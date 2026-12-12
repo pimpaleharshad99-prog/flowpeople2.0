@@ -533,7 +533,7 @@ export default function VaultAdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#08090a] text-[#f4f5f8] flex flex-col lg:flex-row">
+    <div className="min-h-screen overflow-x-hidden bg-[#08090a] text-[#f4f5f8] flex flex-col lg:flex-row">
       {/* Sidebar */}
       <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 bg-[#0d0f13] p-5 flex flex-col justify-between">
         <div>
@@ -592,7 +592,7 @@ export default function VaultAdminPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-5 sm:p-8 max-w-6xl">
+      <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-6xl">
         {notice && (
           <div
             className={`mb-5 px-4 py-3 rounded-lg border text-sm flex items-center justify-between ${
@@ -845,7 +845,7 @@ export default function VaultAdminPage() {
             </div>
 
             <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
-              <table className="w-full text-sm text-left">
+              <table className="w-full min-w-[680px] text-sm text-left">
                 <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
                   <tr>
                     <th className="px-4 py-3">Title</th>
@@ -979,7 +979,7 @@ export default function VaultAdminPage() {
               )}
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1107,7 +1107,7 @@ export default function VaultAdminPage() {
                       <label className="block text-xs text-[#9ca3af] mb-1">
                         Resource / Google Drive URL *
                       </label>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <input
                           required
                           value={resForm.source_url}
@@ -1311,7 +1311,7 @@ export default function VaultAdminPage() {
                   placeholder="Path description..."
                   className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
                 />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <select
                     value={pathForm.difficulty}
                     onChange={(e) =>
@@ -1447,7 +1447,7 @@ export default function VaultAdminPage() {
                 </select>
               </div>
 
-              <div className="grid sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <select
                   value={lessonForm.lesson_type}
                   onChange={(e) =>

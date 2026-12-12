@@ -101,8 +101,8 @@ export default function VaultResourcePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-28 pb-24">
-      <div className="mx-auto max-w-5xl px-5 sm:px-8 space-y-10">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-28 pb-16 sm:pb-24">
+      <div className="mx-auto max-w-5xl px-4 sm:px-8 space-y-8 sm:space-y-10">
         <Link
           to="/vault"
           className="inline-flex items-center gap-2 text-sm text-[var(--fx-mu)] hover:text-[var(--fx-tx)]"
@@ -111,7 +111,7 @@ export default function VaultResourcePage() {
         </Link>
 
         <header className="grid md:grid-cols-[1fr_280px] gap-6 items-start">
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-wider text-[var(--fx-mu)]">
               <span className="text-[#7c6cff] font-semibold">
                 {RESOURCE_TYPE_LABELS[resource.resource_type]}
@@ -125,7 +125,7 @@ export default function VaultResourcePage() {
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">{resource.title}</h1>
+            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight break-words">{resource.title}</h1>
             {resource.description && (
               <p className="text-base text-[var(--fx-mu)] leading-relaxed">
                 {resource.description}
@@ -139,7 +139,7 @@ export default function VaultResourcePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleOpenAction('download')}
-                  className="inline-flex items-center gap-2 rounded-full bg-[var(--fx-btn-bg)] text-[var(--fx-btn-tx)] px-6 py-2.5 text-sm font-medium hover:opacity-90 transition"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--fx-btn-bg)] text-[var(--fx-btn-tx)] px-6 py-2.5 text-sm font-medium hover:opacity-90 transition"
                 >
                   <Download className="w-4 h-4" />
                   {resource.source_type === 'external_url' ? 'Open Resource' : 'Download / Access'}
@@ -151,7 +151,7 @@ export default function VaultResourcePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleOpenAction('preview')}
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--fx-line)] px-5 py-2.5 text-sm font-medium hover:bg-white/5 transition"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[var(--fx-line)] px-5 py-2.5 text-sm font-medium hover:bg-white/5 transition"
                 >
                   <ExternalLink className="w-4 h-4" /> Open in New Tab
                 </a>
@@ -189,7 +189,7 @@ export default function VaultResourcePage() {
             <iframe
               src={resolvedPreviewUrl}
               title={resource.title}
-              className="w-full h-[640px] bg-black/20"
+              className="w-full h-[420px] sm:h-[560px] lg:h-[640px] bg-black/20"
               onError={() => setPreviewFailed(true)}
               allow="autoplay"
             />

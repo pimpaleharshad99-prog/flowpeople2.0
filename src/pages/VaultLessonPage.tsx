@@ -90,8 +90,8 @@ export default function VaultLessonPage() {
     currentIdx >= 0 && currentIdx < siblings.length - 1 ? siblings[currentIdx + 1] : null;
 
   return (
-    <div className="min-h-screen bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-28 pb-24">
-      <div className="mx-auto max-w-4xl px-5 sm:px-8 space-y-8">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-28 pb-16 sm:pb-24">
+      <div className="mx-auto max-w-4xl px-4 sm:px-8 space-y-6 sm:space-y-8">
         <Link
           to="/vault/learn"
           className="inline-flex items-center gap-2 text-sm text-[var(--fx-mu)] hover:text-[var(--fx-tx)]"
@@ -109,7 +109,7 @@ export default function VaultLessonPage() {
               <Clock className="w-3.5 h-3.5" /> {lesson.estimated_minutes} min
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">{lesson.title}</h1>
+          <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight break-words">{lesson.title}</h1>
           {lesson.description && (
             <p className="text-base text-[var(--fx-mu)]">{lesson.description}</p>
           )}
@@ -153,9 +153,9 @@ export default function VaultLessonPage() {
           </div>
         )}
 
-        <article className="rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] p-6 sm:p-8">
+        <article className="rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] p-5 sm:p-8">
           {lesson.content ? (
-            <div className="whitespace-pre-wrap text-sm sm:text-base leading-relaxed text-[var(--fx-tx)]">
+            <div className="whitespace-pre-wrap break-words text-sm sm:text-base leading-relaxed text-[var(--fx-tx)]">
               {lesson.content}
             </div>
           ) : (

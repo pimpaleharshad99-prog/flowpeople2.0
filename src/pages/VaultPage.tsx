@@ -103,7 +103,7 @@ export default function VaultPage() {
     return (
       <Link
         to={`/vault/resource/${item.slug}`}
-        className="group rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] overflow-hidden flex flex-col justify-between transition hover:border-[#7c6cff]/60"
+        className="group min-w-0 rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] overflow-hidden flex flex-col justify-between transition hover:border-[#7c6cff]/60"
       >
         <div>
           <div className="aspect-[16/9] bg-[var(--fx-s2)] border-b border-[var(--fx-line)] overflow-hidden flex items-center justify-center">
@@ -125,7 +125,7 @@ export default function VaultPage() {
               </span>
               {cat && <span>· {cat.name}</span>}
             </div>
-            <h3 className="text-base font-semibold text-[var(--fx-tx)] group-hover:text-[#7c6cff] transition">
+            <h3 className="text-base font-semibold text-[var(--fx-tx)] group-hover:text-[#7c6cff] transition break-words">
               {item.title}
             </h3>
             {item.description && (
@@ -151,16 +151,16 @@ export default function VaultPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-28 pb-24">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-14">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-28 pb-16 sm:pb-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-10 sm:space-y-14">
         {/* Hero */}
         <section className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <VaultSubNav active="resources" onSelectCategories={scrollToCategories} />
           </div>
 
-          <div className="max-w-3xl space-y-4">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight">
+          <div className="max-w-3xl space-y-3 sm:space-y-4">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight">
               The Fluxora Vault.
             </h1>
             <p className="text-base sm:text-lg text-[var(--fx-mu)] leading-relaxed">

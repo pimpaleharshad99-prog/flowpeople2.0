@@ -72,12 +72,12 @@ export default function VaultLearnPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-28 pb-24">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-12">
-        <header className="space-y-6">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-28 pb-16 sm:pb-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-10 sm:space-y-12">
+        <header className="space-y-5 sm:space-y-6">
           <VaultSubNav active="learn" />
           <div className="max-w-3xl space-y-3">
-            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight">
+            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight">
               Fluxora Learning Hub.
             </h1>
             <p className="text-base sm:text-lg text-[var(--fx-mu)]">
@@ -135,9 +135,9 @@ export default function VaultLearnPage() {
                     return (
                       <div
                         key={path.id}
-                        className="rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] p-6 space-y-4"
+                        className="min-w-0 rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] p-5 sm:p-6 space-y-4"
                       >
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="text-[#7c6cff] font-semibold uppercase tracking-wider">
                             {path.difficulty}
                           </span>
