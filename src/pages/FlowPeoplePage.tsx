@@ -395,20 +395,6 @@ export default function FlowPeoplePage() {
         scrollTrigger: { trigger: '#fp-plans-grid', start: 'top 86%', once: true },
       });
 
-      gsap.utils.toArray<HTMLElement>('.fp-plan-price').forEach((el) => {
-        const target = Number(el.dataset.price || 0);
-        const obj = { v: 0 };
-        gsap.to(obj, {
-          v: target,
-          duration: 1.1,
-          ease: 'expo.out',
-          scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-          onUpdate: () => {
-            el.textContent = `₹${Math.round(obj.v).toLocaleString('en-IN')}`;
-          },
-        });
-      });
-
       // Rollout top line + steps stagger (always lands cleanly at full opacity: 1)
       gsap.to('#fp-rollout-line', {
         scaleX: 1,
@@ -600,8 +586,8 @@ export default function FlowPeoplePage() {
               </div>
 
               {/* Right Main Data Area */}
-              <div className="lg:col-span-9 p-5 sm:p-7 space-y-6">
-                <div className="grid grid-cols-3 gap-4">
+              <div className="lg:col-span-9 min-w-0 p-4 sm:p-7 space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                   {currentHeroTab.summary.map((item) => (
                     <div
                       key={item.label}

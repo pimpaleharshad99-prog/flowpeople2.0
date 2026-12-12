@@ -30,6 +30,9 @@ export default function VaultLearnPage() {
         setPaths(pths);
         setLessons(lsns);
       })
+      .catch(() => {
+        if (!active) return;
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
