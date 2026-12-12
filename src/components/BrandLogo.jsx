@@ -124,3 +124,19 @@ export default function BrandLogo({ variant = 'navbar', theme = 'auto', classNam
     </div>
   );
 }
+
+/**
+ * Official Fluxora Parent Company Wordmark
+ */
+export function FluxoraLogo({ className = '' }) {
+  return (
+    <div className={`inline-flex items-center select-none ${className}`}>
+      <span
+        style={{ fontFamily: '"Inter Tight", "Inter", system-ui, sans-serif', color: 'var(--fx-tx, #f4f5f8)' }}
+        className="text-[20px] font-bold tracking-[-0.03em]"
+      >
+        Fluxora
+      </span>
+    </div>
+  );
+}

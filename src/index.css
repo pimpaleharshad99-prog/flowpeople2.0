@@ -2,6 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+:root[data-theme="dark"] {
+  --fx-bg: #08090a;
+  --fx-s1: #101114;
+  --fx-s2: #18191e;
+  --fx-line: rgba(255, 255, 255, 0.08);
+  --fx-tx: #f4f5f8;
+  --fx-mu: #94a3b8;
+  --fx-accent: #3b82f6;
+  --fx-accent-tx: #60a5fa;
+  --fx-nav-scroll: rgba(8, 9, 10, 0.85);
+  --fx-btn-bg: #f4f5f8;
+  --fx-btn-tx: #08090a;
+}
+
+:root[data-theme="light"] {
+  --fx-bg: #fafafa;
+  --fx-s1: #ffffff;
+  --fx-s2: #f4f4f5;
+  --fx-line: rgba(15, 23, 42, 0.09);
+  --fx-tx: #0f172a;
+  --fx-mu: #475569;
+  --fx-accent: #2563eb;
+  --fx-accent-tx: #2563eb;
+  --fx-nav-scroll: rgba(250, 250, 250, 0.88);
+  --fx-btn-bg: #0f172a;
+  --fx-btn-tx: #ffffff;
+}
+
 :root {
   --fp-primary: #4F46E5;
   --fp-blue: #2563EB;
@@ -38,9 +67,10 @@ html {
 
 body {
   font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: var(--fp-slate-50);
-  color: var(--fp-slate-900);
+  background-color: var(--fx-bg);
+  color: var(--fx-tx);
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 .serif-heading, .font-editorial {
@@ -164,22 +194,6 @@ body {
   animation: tapPulse 2s infinite;
 }
 
-/* Lightfall WebGL2 Canvas */
-.lightfall-container {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.lightfall-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: auto;
-}
 
 /* f2 Hero & 3D Interactive Card Classes */
 .tilt-card {
@@ -213,4 +227,182 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ===================================================================== */
+/* UNIFIED FLUXORA THEME (DARK + LIGHT) ACROSS ALL PAGES                 */
+/* ===================================================================== */
+.fx-public-dark {
+  background-color: var(--fx-bg) !important;
+  color: var(--fx-tx) !important;
+}
+
+/* DARK THEME (Default) */
+:root:not([data-theme="light"]) .fx-public-dark main,
+:root:not([data-theme="light"]) .fx-public-dark .pricing-page-root,
+:root:not([data-theme="light"]) .fx-public-dark .about-page-root,
+:root:not([data-theme="light"]) .fx-public-dark .privacy-page-root,
+:root:not([data-theme="light"]) .fx-public-dark .terms-page-root {
+  --bg: #08090a;
+  --bg-2: #101114;
+  --surface: #101114;
+  --fg: #f4f5f8;
+  --fg-2: #8b909d;
+  --line: rgba(255, 255, 255, 0.08);
+  --bg-about: #08090a;
+  --surface-about: #101114;
+  --fg-about: #f4f5f8;
+  --muted-about: #8b909d;
+  --line-about: rgba(255, 255, 255, 0.08);
+  --sand: #18191e;
+  --cream: rgba(76, 201, 240, 0.12);
+  background-color: #08090a !important;
+  color: #f4f5f8 !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .bg-\[\#F8FAFC\],
+:root:not([data-theme="light"]) .fx-public-dark main .bg-\[\#F1F5F9\],
+:root:not([data-theme="light"]) .fx-public-dark main .bg-slate-50,
+:root:not([data-theme="light"]) .fx-public-dark main .bg-slate-100 {
+  background-color: #08090a !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .bg-white,
+:root:not([data-theme="light"]) .fx-public-dark main .bg-\[\#FFFFFF\],
+:root:not([data-theme="light"]) .fx-public-dark main .frosted-showcase-card,
+:root:not([data-theme="light"]) .fx-public-dark main .hero-footer-box {
+  background-color: #101114 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f4f5f8 !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .bg-\[\#EEF2FF\],
+:root:not([data-theme="light"]) .fx-public-dark main .bg-indigo-50,
+:root:not([data-theme="light"]) .fx-public-dark main .bg-blue-50,
+:root:not([data-theme="light"]) .fx-public-dark main .bg-slate-200 {
+  background-color: #18191e !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#0F172A\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#141312\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#1E293B\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#242321\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#2A2320\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-slate-900,
+:root:not([data-theme="light"]) .fx-public-dark main .text-slate-800 {
+  color: #f4f5f8 !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#334155\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#475569\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#64748B\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-slate-700,
+:root:not([data-theme="light"]) .fx-public-dark main .text-slate-600,
+:root:not([data-theme="light"]) .fx-public-dark main .text-slate-500 {
+  color: #8b909d !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#4F46E5\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-indigo-600,
+:root:not([data-theme="light"]) .fx-public-dark main .text-\[\#2563EB\],
+:root:not([data-theme="light"]) .fx-public-dark main .text-blue-600 {
+  color: #818cf8 !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main .border-slate-200,
+:root:not([data-theme="light"]) .fx-public-dark main .border-slate-200\/80,
+:root:not([data-theme="light"]) .fx-public-dark main .border-slate-100,
+:root:not([data-theme="light"]) .fx-public-dark main .border-\[\#E2E8F0\],
+:root:not([data-theme="light"]) .fx-public-dark main .border-\[\#E0E7FF\] {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main input:not([type="checkbox"]):not([type="radio"]),
+:root:not([data-theme="light"]) .fx-public-dark main select,
+:root:not([data-theme="light"]) .fx-public-dark main textarea {
+  background-color: #08090a !important;
+  color: #f4f5f8 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+:root:not([data-theme="light"]) .fx-public-dark main input::placeholder,
+:root:not([data-theme="light"]) .fx-public-dark main textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* LIGHT THEME (Unified across all pages) */
+:root[data-theme="light"] .fx-public-dark main,
+:root[data-theme="light"] .fx-public-dark .pricing-page-root,
+:root[data-theme="light"] .fx-public-dark .about-page-root,
+:root[data-theme="light"] .fx-public-dark .privacy-page-root,
+:root[data-theme="light"] .fx-public-dark .terms-page-root {
+  --bg: #f8fafc;
+  --bg-2: #f1f5f9;
+  --surface: #ffffff;
+  --fg: #0f172a;
+  --fg-2: #475569;
+  --line: rgba(15, 23, 42, 0.1);
+  --bg-about: #f8fafc;
+  --surface-about: #ffffff;
+  --fg-about: #0f172a;
+  --muted-about: #475569;
+  --line-about: rgba(15, 23, 42, 0.1);
+  --sand: #f1f5f9;
+  --cream: #eef2ff;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#08090a\],
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#0B0F19\],
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#0b0c10\],
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#0d0e12\],
+:root[data-theme="light"] .fx-public-dark main .bg-slate-950 {
+  background-color: #f8fafc !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#101114\],
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#101114\]\/90,
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#18191e\],
+:root[data-theme="light"] .fx-public-dark main .bg-\[\#0F172A\],
+:root[data-theme="light"] .fx-public-dark main .bg-slate-900,
+:root[data-theme="light"] .fx-public-dark main .bg-slate-800 {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main .text-\[\#f4f5f8\],
+:root[data-theme="light"] .fx-public-dark main .text-slate-100,
+:root[data-theme="light"] .fx-public-dark main .text-slate-200,
+:root[data-theme="light"] .hover\:text-\[\#f4f5f8\]:hover {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main .text-\[\#8b909d\],
+:root[data-theme="light"] .fx-public-dark main .text-slate-300,
+:root[data-theme="light"] .fx-public-dark main .text-slate-400 {
+  color: #475569 !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main .text-\[\#4cc9f0\],
+:root[data-theme="light"] .text-\[\#4cc9f0\] {
+  color: #0284c7 !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main .border-white\/\[0\.06\],
+:root[data-theme="light"] .fx-public-dark main .border-white\/\[0\.08\],
+:root[data-theme="light"] .fx-public-dark main .border-white\/10,
+:root[data-theme="light"] .fx-public-dark main .border-white\/15,
+:root[data-theme="light"] .fx-public-dark main .border-slate-800,
+:root[data-theme="light"] .fx-public-dark main .border-slate-800\/80 {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+:root[data-theme="light"] .fx-public-dark main input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="light"] .fx-public-dark main select,
+:root[data-theme="light"] .fx-public-dark main textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
 }

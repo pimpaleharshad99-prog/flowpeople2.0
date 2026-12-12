@@ -1,10 +1,25 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import BrandLogo from './BrandLogo';
+import { FluxoraLogo } from './BrandLogo';
 
 export default function Footer() {
   const fxWrapRef = useRef(null);
   const fxWordRef = useRef(null);
+  const [isLight, setIsLight] = useState(() => {
+    try {
+      return document.documentElement.dataset.theme === 'light';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const sync = () => setIsLight(document.documentElement.dataset.theme === 'light');
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
+  }, []);
 
   useEffect(() => {
     const wrap = fxWrapRef.current;
@@ -15,7 +30,8 @@ export default function Footer() {
     let isOn = false;
     let op = 0;
     const t0 = performance.now();
-    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const fit = () => {
       if (!wrap || !word) return;
@@ -25,7 +41,7 @@ export default function Footer() {
       const rg = document.createRange();
       rg.selectNodeContents(word);
       const wWidth = rg.getBoundingClientRect().width || av;
-      word.style.fontSize = Math.max(24, Math.floor(100 * av / wWidth * 0.98)) + 'px';
+      word.style.fontSize = Math.max(24, Math.floor((100 * av) / wWidth * 0.94)) + 'px';
     };
 
     fit();
@@ -49,7 +65,7 @@ export default function Footer() {
     word.addEventListener('mouseleave', handleMouseLeave);
 
     const loop = (t) => {
-      op += ((isOn ? 1 : (prefersReducedMotion ? 0 : 0.45)) - op) * 0.12;
+      op += ((isOn ? 1 : prefersReducedMotion ? 0 : 0.45) - op) * 0.12;
       word.style.setProperty('--o', op.toFixed(3));
       if (!isOn && !prefersReducedMotion) {
         const r = word.getBoundingClientRect();
@@ -69,174 +85,203 @@ export default function Footer() {
     };
   }, []);
 
+  const wordGradient = isLight
+    ? 'radial-gradient(circle 260px at var(--mx) var(--my), rgba(37,99,235,calc(0.95*var(--o))) 0%, rgba(79,70,229,calc(0.65*var(--o))) 42%, rgba(15,23,42,0) 100%), linear-gradient(100deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.12) 100%)'
+    : 'radial-gradient(circle 260px at var(--mx) var(--my), rgba(76,201,240,calc(0.95*var(--o))) 0%, rgba(124,108,255,calc(0.55*var(--o))) 42%, rgba(255,255,255,0) 100%), linear-gradient(100deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.09) 100%)';
+
   return (
-    <footer className="relative z-30 overflow-hidden bg-[#0B0F19] text-[#F8FAFC] border-t border-slate-800/80">
-      <div className="mx-auto max-w-6xl px-4 pt-16 sm:px-8">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5">
+    <footer
+      style={{
+        backgroundColor: 'var(--fx-bg, #08090a)',
+        color: 'var(--fx-tx, #f4f5f8)',
+        borderTopColor: 'var(--fx-line, rgba(255,255,255,0.08))',
+      }}
+      className="relative z-30 overflow-hidden border-t transition-colors duration-200"
+    >
+      <div className="mx-auto w-[min(1180px,92%)] pt-16">
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:grid-cols-12">
           {/* Brand Column */}
-          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
-            <Link to="/" className="inline-block transition hover:opacity-90">
-              <BrandLogo variant="footer" />
+          <div className="col-span-2 sm:col-span-3 md:col-span-4 pr-4">
+            <Link to="/" className="inline-block transition hover:opacity-85">
+              <FluxoraLogo />
             </Link>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-400">
-              Simple, friendly attendance and HR for modern teams. By Fluxora.
+            <p
+              style={{ color: 'var(--fx-mu)' }}
+              className="mt-4 max-w-xs text-[15px] leading-relaxed"
+            >
+              Building practical software, AI systems, and digital products for modern businesses.
             </p>
-            <div className="mt-5 space-y-1.5 text-xs text-slate-400">
-              <div>
-                <a href="mailto:hqfluxora@gmail.com" className="hover:text-white transition font-medium text-[#60A5FA]">
-                  hqfluxora@gmail.com
-                </a>
-              </div>
+            <div className="mt-5">
+              <a
+                href="mailto:hqfluxora@gmail.com"
+                style={{ color: 'var(--fx-accent-tx)' }}
+                className="text-sm font-medium hover:underline transition"
+              >
+                hqfluxora@gmail.com
+              </a>
             </div>
           </div>
 
-          {/* Product Column */}
-          <div>
-            <h4 className="text-sm font-semibold text-white">Product</h4>
-            <ul className="mt-4 space-y-2 text-sm text-slate-400">
+          {/* Services Column */}
+          <div className="md:col-span-2">
+            <h4 className="text-sm font-semibold tracking-tight" style={{ color: 'var(--fx-tx)' }}>
+              Services
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--fx-mu)' }}>
               <li>
-                <Link to="/how-it-works" className="hover:text-white transition">
-                  How It Works
+                <Link to="/services/website-development" className="hover:text-[var(--fx-tx)] transition">
+                  Website Development
                 </Link>
               </li>
               <li>
-                <Link to="/features" className="hover:text-white transition">
+                <Link to="/services/custom-software" className="hover:text-[var(--fx-tx)] transition">
+                  Custom Software
+                </Link>
+              </li>
+              <li>
+                <Link to="/services/ai-automation" className="hover:text-[var(--fx-tx)] transition">
+                  AI &amp; Automation
+                </Link>
+              </li>
+              <li>
+                <Link to="/services/windows-applications" className="hover:text-[var(--fx-tx)] transition">
+                  Windows Applications
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Products Column (FlowPeople by Fluxora) */}
+          <div className="md:col-span-2">
+            <h4 className="text-sm font-semibold tracking-tight" style={{ color: 'var(--fx-tx)' }}>
+              Products
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--fx-mu)' }}>
+              <li>
+                <Link to="/flowpeople" className="hover:text-[var(--fx-tx)] transition">
+                  FlowPeople by Fluxora
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="https://flowget.vercel.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[var(--fx-tx)] transition"
+                >
+                  FluxGet by Fluxora
+                </a>
+              </li>
+              <li>
+                <Link to="/vault" className="hover:text-[var(--fx-tx)] transition">
+                  Fluxora Vault
+                </Link>
+              </li>
+              <li>
+                <Link to="/flowpeople#features" className="hover:text-[var(--fx-tx)] transition">
                   Features
                 </Link>
               </li>
               <li>
-                <Link to="/features#leave-management" className="hover:text-white transition">
-                  Leave Management
-                </Link>
-              </li>
-              <li>
-                <Link to="/features#reports-analytics" className="hover:text-white transition">
-                  Reports
-                </Link>
-              </li>
-              <li>
-                <Link to="/biometric-attendance" className="hover:text-white transition">
+                <Link to="/flowpeople#biometric" className="hover:text-[var(--fx-tx)] transition">
                   Biometric Attendance
                 </Link>
               </li>
               <li>
-                <Link to="/gps-attendance" className="hover:text-white transition">
+                <Link to="/flowpeople#gps" className="hover:text-[var(--fx-tx)] transition">
                   GPS Attendance
                 </Link>
               </li>
               <li>
-                <Link to="/announcements" className="hover:text-white transition">
-                  Announcements
-                </Link>
-              </li>
-              <li>
-                <Link to="/faq" className="hover:text-white transition">
-                  FAQ
+                <Link to="/flowpeople#pricing" className="hover:text-[var(--fx-tx)] transition">
+                  Pricing Plans
                 </Link>
               </li>
             </ul>
           </div>
 
           {/* Company Column */}
-          <div>
-            <h4 className="text-sm font-semibold text-white">Company</h4>
-            <ul className="mt-4 space-y-2 text-sm text-slate-400">
+          <div className="md:col-span-2">
+            <h4 className="text-sm font-semibold tracking-tight" style={{ color: 'var(--fx-tx)' }}>
+              Company
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--fx-mu)' }}>
               <li>
-                <Link to="/about" className="hover:text-white transition">
-                  About FlowPeople
-                </Link>
-              </li>
-              <li>
-                <Link to="/about-fluxora" className="hover:text-white transition">
+                <Link to="/#about" className="hover:text-[var(--fx-tx)] transition">
                   About Fluxora
                 </Link>
               </li>
               <li>
-                <Link to="/who-its-for" className="hover:text-white transition">
-                  Who It's For
+                <Link to="/#process" className="hover:text-[var(--fx-tx)] transition">
+                  Our Process
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="hover:text-white transition">
-                  Pricing Plans
+                <Link to="/about" className="hover:text-[var(--fx-tx)] transition">
+                  About FlowPeople
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-white transition">
+                <Link to="/#contact" className="hover:text-[var(--fx-tx)] transition">
                   Contact
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Get In Touch Column */}
-          <div>
-            <h4 className="text-sm font-semibold text-white">Get in touch</h4>
-            <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
+          {/* Legal & Trust Column */}
+          <div className="md:col-span-2">
+            <h4 className="text-sm font-semibold tracking-tight" style={{ color: 'var(--fx-tx)' }}>
+              Legal &amp; Trust
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--fx-mu)' }}>
               <li>
-                <a href="mailto:hqfluxora@gmail.com" className="hover:text-white transition font-medium">
-                  hqfluxora@gmail.com
-                </a>
-              </li>
-              <li>
-                <Link
-                  to="/contact?type=Book%20a%20Demo"
-                  className="hover:text-white transition inline-flex items-center gap-1.5 text-xs text-[#60A5FA] font-semibold hover:underline"
-                >
-                  <span>Book a Demo</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </Link>
-              </li>
-              <li className="pt-2">
-                <span className="text-xs text-slate-500 block">Response within 24 business hours</span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Legal & Security */}
-          <div>
-            <h4 className="text-sm font-semibold text-white">Legal &amp; Trust</h4>
-            <ul className="mt-4 space-y-2 text-sm text-slate-400">
-              <li>
-                <Link to="/privacy" className="hover:text-white transition">
+                <Link to="/privacy" className="hover:text-[var(--fx-tx)] transition">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="hover:text-white transition">
+                <Link to="/terms" className="hover:text-[var(--fx-tx)] transition">
                   Terms &amp; Conditions
                 </Link>
               </li>
               <li>
-                <Link to="/privacy" className="hover:text-white transition">
-                  Data Protection
+                <Link to="/faq" className="hover:text-[var(--fx-tx)] transition">
+                  FAQ
                 </Link>
               </li>
-              <li>
-                <Link to="/terms" className="hover:text-white transition">
-                  License Terms
-                </Link>
-              </li>
-              <li>
-                <Link to="/faq" className="hover:text-white transition">
-                  Security &amp; FAQ
+              <li className="pt-1">
+                <Link
+                  to="/?service=FlowPeople%20Demo#contact"
+                  style={{ color: 'var(--fx-accent-tx)' }}
+                  className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
+                >
+                  <span>Request a Demo</span>
+                  <span aria-hidden="true">&rarr;</span>
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row">
-          <span>© 2026 Fluxora. All rights reserved.</span>
-          <span className="flex gap-5">
-            <Link to="/privacy" className="hover:text-white transition">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-white transition">Terms &amp; Conditions</Link>
-          </span>
+        <div
+          style={{ borderTopColor: 'var(--fx-line)', color: 'var(--fx-mu)' }}
+          className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-7 text-xs sm:flex-row"
+        >
+          <span>© {new Date().getFullYear()} Fluxora. All rights reserved.</span>
+          <div className="flex items-center gap-6">
+            <Link to="/privacy" className="hover:text-[var(--fx-tx)] transition">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="hover:text-[var(--fx-tx)] transition">
+              Terms &amp; Conditions
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* Interactive Giant Radial Spotlight Wordmark */}
-      <div ref={fxWrapRef} id="fxWrap" className="mx-auto w-full max-w-[1400px] px-4 pb-6 pt-10 sm:px-8">
+      {/* Interactive Radial Spotlight FLUXORA.hq Wordmark */}
+      <div ref={fxWrapRef} id="fxWrap" className="mx-auto w-[min(1180px,92%)] pb-6 pt-10">
         <div
           ref={fxWordRef}
           id="fxWord"
@@ -247,19 +292,16 @@ export default function Footer() {
             '--my': '50%',
             '--o': '0',
             fontSize: '100px',
-            letterSpacing: '0.04em',
+            letterSpacing: '0.03em',
             color: 'transparent',
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
-            backgroundImage:
-              'radial-gradient(circle 240px at var(--mx) var(--my), rgba(96,165,250,calc(0.95*var(--o))) 0%, rgba(56,189,248,calc(0.55*var(--o))) 40%, rgba(255,255,255,0) 100%), linear-gradient(100deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.08) 100%)',
-            transition: '--o .3s',
+            backgroundImage: wordGradient,
           }}
         >
-          FLUXORA<span className="text-slate-600">.hq</span>
+          FLUXORA.hq
         </div>
       </div>
     </footer>
   );
 }
-

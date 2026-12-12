@@ -2,15 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="description" content="FlowPeople by Fluxora: A modern human resource management system featuring front-desk biometric attendance, mobile GPS geofencing, leave management, and workforce analytics with a perpetual one-time license." />
-    <title>FlowPeople by Fluxora — A Smarter Way to Manage Every Workday</title>
+    <meta name="description" content="Fluxora builds custom websites, AI-powered automation systems, Windows desktop applications, and digital products including FlowPeople workforce management software." />
+    <meta property="og:title" content="Fluxora — Technology Built Around the Way You Work" />
+    <meta property="og:description" content="From custom websites and intelligent automation to business software and FlowPeople HRMS, Fluxora turns ideas into useful technology." />
+    <meta property="og:type" content="website" />
+    <title>Fluxora — Websites, Custom Software, AI Systems & Digital Products</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('fluxora_theme') === 'light' ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Hanken+Grotesk:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Manrope:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#4F46E5] selection:text-white">
+  <body class="bg-[#08090a] text-[#f4f5f8] antialiased selection:bg-[#7c6cff] selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

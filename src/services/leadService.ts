@@ -58,60 +58,61 @@ export const leadService = {
       source: payload.source || 'website_contact_form'
     };
 
+    const newLeadData = {
+      full_name: payload.full_name,
+      business_email: payload.business_email,
+      company_name: payload.company_name || '',
+      phone_number: payload.phone_number || payload.phone || '',
+      phone: payload.phone || payload.phone_number || '',
+      employee_count: payload.employee_count || '',
+      interested_plan: payload.interested_plan || '',
+      inquiry_type: payload.inquiry_type || '',
+      designation: payload.designation || '',
+      message: payload.message || '',
+      status: 'new',
+      admin_notes: '',
+      source: payload.source || 'website_inquiry_form',
+    };
+
+    // 1. Primary: Send to /api/leads serverless route (validates payload, handles rate limits, dispatches email alert via Supabase Admin)
     try {
-      // 1. Direct Supabase submission
-      const newLeadData = {
-        full_name: payload.full_name,
-        business_email: payload.business_email,
-        company_name: payload.company_name || '',
-        phone_number: payload.phone_number || payload.phone || '',
-        phone: payload.phone || payload.phone_number || '',
-        employee_count: payload.employee_count || '',
-        interested_plan: payload.interested_plan || '',
-        inquiry_type: payload.inquiry_type || '',
-        designation: payload.designation || '',
-        message: payload.message || '',
-        status: 'new',
-        admin_notes: '',
-        source: payload.source || 'website_inquiry_form',
-      };
-
-      const { data: inserted, error: insertError } = await supabase
-        .from('leads')
-        .insert([newLeadData])
-        .select();
-
-      if (!insertError && inserted && inserted.length > 0) {
-        const savedLead: Lead = inserted[0];
-        const local = getLocalLeads();
-        saveLocalLeads([savedLead, ...local.filter(l => l.id !== savedLead.id)]);
-        return { success: true, lead: savedLead, isLive: true };
-      }
-
-      // 2. Fallback to API route if direct insert policy restricted .select()
       const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
         const data = await res.json();
-        const savedLead: Lead = data.lead;
+        const savedLead: Lead = data.lead || fallbackLead;
         const local = getLocalLeads();
-        saveLocalLeads([savedLead, ...local.filter(l => l.id !== savedLead.id)]);
+        saveLocalLeads([savedLead, ...local.filter((l) => l.id !== savedLead.id)]);
         return { success: true, lead: savedLead, isLive: true };
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        const local = getLocalLeads();
-        saveLocalLeads([fallbackLead, ...local]);
-        return { success: false, lead: fallbackLead, isLive: false, error: errJson.error || 'Failed to insert lead into database' };
       }
+
+      const errJson = await res.json().catch(() => ({}));
+      console.warn('/api/leads returned error, attempting direct client insertion fallback:', errJson.error);
+    } catch (apiErr: any) {
+      console.warn('Network error reaching /api/leads, falling back to direct client Supabase insert:', apiErr?.message);
+    }
+
+    // 2. Fallback: Direct Supabase insert
+    try {
+      const { error: insertError } = await supabase
+        .from('leads')
+        .insert([newLeadData]);
+
+      if (!insertError) {
+        const local = getLocalLeads();
+        saveLocalLeads([fallbackLead, ...local.filter((l) => l.id !== fallbackLead.id)]);
+        return { success: true, lead: fallbackLead, isLive: true };
+      }
+
+      console.error('Direct Supabase insert failed:', insertError.message);
+      return { success: false, lead: fallbackLead, isLive: false, error: insertError.message || 'Failed to submit inquiry.' };
     } catch (err: any) {
-      console.warn('Network offline or direct static mode, falling back to local cache:', err.message);
-      const local = getLocalLeads();
-      saveLocalLeads([fallbackLead, ...local]);
-      return { success: true, lead: fallbackLead, isLive: false, error: err.message };
+      console.error('All submission paths failed:', err?.message);
+      return { success: false, lead: fallbackLead, isLive: false, error: err?.message || 'Network error submitting inquiry.' };
     }
   },
 
@@ -119,24 +120,13 @@ export const leadService = {
    * Fetch all leads for the admin dashboard from Supabase PostgreSQL
    */
   async getLeads(): Promise<{ leads: Lead[]; isLive: boolean; error?: string }> {
+    // 1. Primary: Query through authenticated /api/leads serverless route (validates session cookie, queries via Supabase Admin)
     try {
-      // 1. First attempt direct query through authenticated Supabase client
-      const { data: supabaseLeads, error: supabaseError } = await supabase
-        .from('leads')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!supabaseError && Array.isArray(supabaseLeads)) {
-        const cleanLeads = supabaseLeads.filter((l: Lead) => !isDemoLead(l));
-        saveLocalLeads(cleanLeads);
-        return { leads: cleanLeads, isLive: true };
-      }
-
-      // 2. Fallback to /api/leads serverless endpoint with credentials
       const res = await fetch('/api/leads', {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
       });
+
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.leads)) {
@@ -147,11 +137,30 @@ export const leadService = {
       } else if (res.status === 401) {
         return { leads: [], isLive: false, error: 'Unauthorized: Admin authentication required.' };
       }
-      throw new Error(`API returned HTTP ${res.status}`);
-    } catch (err: any) {
-      console.warn('API fetch failed, loading cached leads:', err.message);
-      return { leads: getLocalLeads(), isLive: false, error: err.message };
+    } catch (apiErr: any) {
+      console.warn('/api/leads fetch error, attempting direct Supabase query fallback:', apiErr?.message);
     }
+
+    // 2. Secondary: If direct client has active Supabase Auth session
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData?.session?.user) {
+        const { data: supabaseLeads, error: supabaseError } = await supabase
+          .from('leads')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (!supabaseError && Array.isArray(supabaseLeads)) {
+          const cleanLeads = supabaseLeads.filter((l: Lead) => !isDemoLead(l));
+          saveLocalLeads(cleanLeads);
+          return { leads: cleanLeads, isLive: true };
+        }
+      }
+    } catch (sbErr: any) {
+      console.warn('Direct Supabase query error:', sbErr?.message);
+    }
+
+    return { leads: getLocalLeads(), isLive: false, error: 'Using local cached data. Server is offline.' };
   },
 
   /**
@@ -195,24 +204,26 @@ export const leadService = {
     saveLocalLeads(updated);
 
     try {
-      // 1. Direct Supabase update
-      const { error: sbError } = await supabase
-        .from('leads')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', id);
-
-      if (!sbError) {
-        return { success: true, isLive: true };
-      }
-
-      // 2. Fallback to API route
+      // 1. Primary: Serverless route with session cookies
       const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ status })
       });
-      return { success: res.ok, isLive: res.ok };
+      if (res.ok) {
+        return { success: true, isLive: true };
+      }
+    } catch {}
+
+    try {
+      // 2. Secondary: Direct Supabase client
+      const { error: sbError } = await supabase
+        .from('leads')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      return { success: !sbError, isLive: !sbError };
     } catch (err: any) {
       return { success: true, isLive: false, error: err.message };
     }
@@ -228,24 +239,26 @@ export const leadService = {
     saveLocalLeads(updated);
 
     try {
-      // 1. Direct Supabase update
-      const { error: sbError } = await supabase
-        .from('leads')
-        .update({ admin_notes, updated_at: new Date().toISOString() })
-        .eq('id', id);
-
-      if (!sbError) {
-        return { success: true, isLive: true };
-      }
-
-      // 2. Fallback to API route
+      // 1. Primary: Serverless route with session cookies
       const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ admin_notes })
       });
-      return { success: res.ok, isLive: res.ok };
+      if (res.ok) {
+        return { success: true, isLive: true };
+      }
+    } catch {}
+
+    try {
+      // 2. Secondary: Direct Supabase client
+      const { error: sbError } = await supabase
+        .from('leads')
+        .update({ admin_notes, updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      return { success: !sbError, isLive: !sbError };
     } catch (err: any) {
       return { success: true, isLive: false, error: err.message };
     }
@@ -258,20 +271,9 @@ export const leadService = {
     if (!id) {
       return { success: false, isLive: false, error: 'Lead identifier is required.' };
     }
+
     try {
-      // 1. Direct Supabase delete
-      const { error: sbError } = await supabase
-        .from('leads')
-        .delete()
-        .eq('id', id);
-
-      if (!sbError) {
-        const local = getLocalLeads();
-        saveLocalLeads(local.filter((l) => l.id !== id));
-        return { success: true, isLive: true };
-      }
-
-      // 2. Fallback to API route
+      // 1. Primary: Serverless route with session cookies
       const res = await fetch(`/api/leads/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
@@ -294,8 +296,22 @@ export const leadService = {
         }
         return { success: false, isLive: false, error: errMsg || `HTTP ${res.status} deletion failed` };
       }
+    } catch (apiErr) {}
+
+    try {
+      // 2. Secondary: Direct Supabase client
+      const { error: sbError } = await supabase
+        .from('leads')
+        .delete()
+        .eq('id', id);
+
+      if (!sbError) {
+        const local = getLocalLeads();
+        saveLocalLeads(local.filter((l) => l.id !== id));
+        return { success: true, isLive: true };
+      }
+      return { success: false, isLive: false, error: sbError.message };
     } catch (err: any) {
-      console.warn('Network error while deleting lead from Supabase:', err.message);
       return { success: false, isLive: false, error: 'Network error: could not connect to server.' };
     }
   },
@@ -305,5 +321,57 @@ export const leadService = {
    */
   async checkConnection(): Promise<DatabaseHealthStatus> {
     return checkDatabaseHealth();
-  }
+  },
+
+  /**
+   * Export leads to downloadable CSV file
+   */
+  exportToCSV(leads: Lead[]): void {
+    if (!leads || leads.length === 0) {
+      alert('No leads available to export.');
+      return;
+    }
+    const headers = [
+      'ID',
+      'Created At',
+      'Full Name',
+      'Business Email',
+      'Phone',
+      'Company Name',
+      'Interested Plan',
+      'Inquiry Type',
+      'Team Size',
+      'Status',
+      'Admin Notes',
+      'Source',
+    ];
+    const escapeCsv = (val: string | undefined | null) => {
+      const s = String(val ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const rows = leads.map((l) => [
+      escapeCsv(l.id),
+      escapeCsv(l.created_at),
+      escapeCsv(l.full_name),
+      escapeCsv(l.business_email),
+      escapeCsv(l.phone_number || l.phone),
+      escapeCsv(l.company_name),
+      escapeCsv(l.interested_plan),
+      escapeCsv(l.inquiry_type),
+      escapeCsv(l.employee_count),
+      escapeCsv(l.status),
+      escapeCsv(l.admin_notes),
+      escapeCsv(l.source),
+    ].join(','));
+    const csvContent = [headers.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `flowpeople_leads_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  },
 };

@@ -175,8 +175,8 @@ export default function AdminPage() {
     if (window.confirm('Are you sure you want to delete this lead? This action cannot be undone.')) {
       const res = await leadService.deleteLead(leadId);
       if (res.success) {
-        setLeads((prev) => prev.filter((l) => l.id !== leadId && (l as any)._id !== leadId));
-        if (selectedLead?.id === leadId || (selectedLead as any)?._id === leadId) {
+        setLeads((prev) => prev.filter((l) => l.id !== leadId));
+        if (selectedLead?.id === leadId) {
           setSelectedLead(null);
         }
       } else {
@@ -736,7 +736,7 @@ export default function AdminPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteLead(lead.id || (lead as any)._id)}
+                            onClick={() => handleDeleteLead(lead.id)}
                             className="p-1.5 rounded-lg text-[#94A3B8] hover:bg-red-50 hover:text-red-700 transition cursor-pointer"
                             title="Delete Lead"
                           >

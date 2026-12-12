@@ -118,6 +118,8 @@ export default function AboutPage() {
   const [inquiryEmail, setInquiryEmail] = useState<string>('');
   const [inquirySize, setInquirySize] = useState<string>('');
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string>('');
 
   const scrollToWhy = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -128,21 +130,31 @@ export default function AboutPage() {
     e.preventDefault();
     if (!inquiryName.trim() || !inquiryEmail.trim()) return;
 
+    setIsSubmitting(true);
+    setSubmitError('');
+
     try {
-      await leadService.submitLead({
+      const res = await leadService.submitLead({
         full_name: inquiryName.trim(),
         business_email: inquiryEmail.trim(),
-        company_name: 'Inquiry via About FlowPeople',
+        company_name: `${inquiryName.trim()} (About Inquiry)`,
         employee_count: inquirySize ? `${inquirySize} employees` : undefined,
         inquiry_type: 'Product Enquiry',
         interested_plan: 'Not Sure Yet',
         message: 'Inquiry submitted from About FlowPeople modal.',
         source: 'about_modal_form'
       });
-      setIsSubmitted(true);
-    } catch (err) {
-      console.error(err);
-      setIsSubmitted(true);
+
+      if (res.success) {
+        setIsSubmitted(true);
+      } else {
+        setSubmitError(res.error || 'Failed to submit inquiry. Please try again.');
+      }
+    } catch (err: any) {
+      console.error('About inquiry error:', err);
+      setSubmitError(err?.message || 'Unable to submit inquiry. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -746,24 +758,40 @@ export default function AboutPage() {
               </label>
 
               {isSubmitted && (
-                <div className="p-3.5 bg-[rgba(76,122,92,0.12)] text-[#4C7A5C] text-[0.92rem] rounded-[14px] font-medium">
+                <div className="p-3.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[0.92rem] rounded-[14px] font-medium">
                   Thank you! Our product team has received your message and will reach out shortly.
+                </div>
+              )}
+
+              {submitError && (
+                <div className="p-3.5 bg-rose-50 text-rose-800 border border-rose-200 text-[0.88rem] rounded-[14px] font-medium leading-relaxed">
+                  <div>{submitError}</div>
+                  <div className="text-xs text-rose-700 mt-1">
+                    You can also reach our team directly at{' '}
+                    <a href="mailto:hqfluxora@gmail.com" className="underline font-semibold text-rose-900">
+                      hqfluxora@gmail.com
+                    </a>.
+                  </div>
                 </div>
               )}
 
               <div className="flex gap-2.5 flex-wrap mt-2">
                 <button
                   type="button"
-                  onClick={() => setInquiryModalOpen(false)}
-                  className="inline-flex items-center justify-center rounded-full bg-slate-100 text-[#0F172A] px-5 py-3 text-xs font-semibold hover:bg-[#EEF2FF] transition flex-1"
+                  onClick={() => {
+                    setInquiryModalOpen(false);
+                    setSubmitError('');
+                  }}
+                  className="inline-flex items-center justify-center rounded-full bg-slate-100 text-[#0F172A] px-5 py-3 text-xs font-semibold hover:bg-[#EEF2FF] transition flex-1 cursor-pointer"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center rounded-full bg-[#4F46E5] text-[#F8F6F1] px-5 py-3 text-xs font-semibold hover:bg-[#4F46E5]/90 transition flex-1"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center justify-center rounded-full bg-[#4F46E5] text-[#F8F6F1] px-5 py-3 text-xs font-semibold hover:bg-[#4F46E5]/90 transition flex-1 disabled:opacity-50 cursor-pointer"
                 >
-                  Send Inquiry
+                  {isSubmitting ? 'Transmitting...' : 'Send Inquiry'}
                 </button>
               </div>
             </form>

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getSupabaseAdmin, getSupabaseAnon, checkSupabaseHealth, getPgPool } from './supabase.js';
+import { sendLeadNotification } from './notifications.js';
 import {
   validateSessionFromRequest,
   getSupabaseTokenFromRequest,
@@ -424,19 +425,27 @@ export async function handleApiRequest(req, res, next) {
 
         if (insertError) {
           console.error('Supabase lead insertion error:', insertError.message);
-          res.statusCode = 200;
+          res.statusCode = 500;
           return res.end(
             JSON.stringify({
-              success: true,
-              lead: newLeadRecord,
-              isLive: false,
-              fallbackCached: true,
+              success: false,
+              error: 'Failed to record inquiry into database. Please try again or contact us directly.',
+              details: insertError.message,
             })
           );
         }
 
+        const savedLead = inserted && inserted[0] ? inserted[0] : newLeadRecord;
+
+        // Dispatch background notification alert without blocking HTTP response
+        try {
+          sendLeadNotification(savedLead).catch((notifyErr) => {
+            console.error('[Notification] Error in background dispatch:', notifyErr?.message);
+          });
+        } catch (e) {}
+
         res.statusCode = 201;
-        return res.end(JSON.stringify({ success: true, lead: inserted[0], isLive: true }));
+        return res.end(JSON.stringify({ success: true, lead: savedLead, isLive: true }));
       }
     }
 
