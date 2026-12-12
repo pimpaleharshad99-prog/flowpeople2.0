@@ -9,14 +9,14 @@ interface Props {
 
 export default function VaultSubNav({ active, onSelectCategories }: Props) {
   const itemClass = (isActive: boolean) =>
-    `inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium transition ${
+    `inline-flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-2 sm:py-1.5 text-xs sm:text-sm font-medium transition ${
       isActive
         ? 'bg-[var(--fx-btn-bg)] text-[var(--fx-btn-tx)]'
         : 'text-[var(--fx-mu)] hover:text-[var(--fx-tx)] hover:bg-white/5'
     }`;
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] p-1">
+    <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex items-center gap-1 rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] p-1">
       <Link to="/vault" className={itemClass(active === 'resources')}>
         <FileText className="w-3.5 h-3.5" />
         Resources

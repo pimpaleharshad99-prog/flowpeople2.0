@@ -85,13 +85,6 @@ export default function VaultPage() {
     [resources]
   );
 
-  const popular = useMemo(
-    () => [...resources].sort((a, b) => b.views_count + b.downloads_count - (a.views_count + a.downloads_count)).slice(0, 3),
-    [resources]
-  );
-
-  const recent = useMemo(() => resources.slice(0, 6), [resources]);
-
   const scrollToCategories = () => {
     categoriesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -101,10 +94,10 @@ export default function VaultPage() {
     return (
       <Link
         to={`/vault/resource/${item.slug}`}
-        className="group min-w-0 rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] overflow-hidden flex flex-col justify-between transition hover:border-[#7c6cff]/60"
+        className="group min-w-0 rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] overflow-hidden flex flex-row sm:flex-col justify-between transition hover:border-[#7c6cff]/60"
       >
-        <div>
-          <div className="aspect-[16/9] bg-[var(--fx-s2)] border-b border-[var(--fx-line)] overflow-hidden flex items-center justify-center">
+        <div className="flex flex-row sm:flex-col flex-1 min-w-0">
+          <div className="w-24 shrink-0 sm:w-full sm:aspect-[16/9] bg-[var(--fx-s2)] border-r sm:border-r-0 sm:border-b border-[var(--fx-line)] overflow-hidden flex items-center justify-center">
             {item.thumbnail_url ? (
               <img
                 src={item.thumbnail_url}
@@ -113,25 +106,27 @@ export default function VaultPage() {
                 loading="lazy"
               />
             ) : (
-              <FileText className="w-10 h-10 text-[var(--fx-mu)] opacity-60" />
+              <FileText className="w-7 h-7 sm:w-10 sm:h-10 text-[var(--fx-mu)] opacity-60" />
             )}
           </div>
-          <div className="p-5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider text-[var(--fx-mu)] mb-2">
+          <div className="p-3.5 sm:p-5 flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider text-[var(--fx-mu)] mb-1 sm:mb-2">
               <span className="text-[#7c6cff] font-semibold">
                 {RESOURCE_TYPE_LABELS[item.resource_type]}
               </span>
-              {cat && <span>· {cat.name}</span>}
+              {cat && <span className="truncate">· {cat.name}</span>}
             </div>
-            <h3 className="text-base font-semibold text-[var(--fx-tx)] group-hover:text-[#7c6cff] transition break-words">
+            <h3 className="text-sm sm:text-base font-semibold text-[var(--fx-tx)] group-hover:text-[#7c6cff] transition break-words line-clamp-2">
               {item.title}
             </h3>
             {item.description && (
-              <p className="mt-2 text-sm text-[var(--fx-mu)] line-clamp-2">{item.description}</p>
+              <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-[var(--fx-mu)] line-clamp-1 sm:line-clamp-2">
+                {item.description}
+              </p>
             )}
           </div>
         </div>
-        <div className="px-5 pb-4 pt-2 flex items-center justify-end text-xs text-[var(--fx-mu)]">
+        <div className="hidden sm:flex px-5 pb-4 pt-2 items-center justify-end text-xs text-[var(--fx-mu)]">
           <span className="inline-flex items-center gap-1 text-[var(--fx-tx)] font-medium">
             Open <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" />
           </span>
@@ -141,20 +136,18 @@ export default function VaultPage() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-28 pb-16 sm:pb-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-10 sm:space-y-14">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-20 sm:pt-28 pb-14 sm:pb-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-8 sm:space-y-12">
         {/* Hero */}
-        <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <VaultSubNav active="resources" onSelectCategories={scrollToCategories} />
-          </div>
+        <section className="space-y-4 sm:space-y-6">
+          <VaultSubNav active="resources" onSelectCategories={scrollToCategories} />
 
-          <div className="max-w-3xl space-y-3 sm:space-y-4">
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight">
+          <div className="max-w-3xl space-y-2 sm:space-y-3">
+            <h1 className="text-2xl sm:text-5xl font-semibold tracking-tight">
               The Fluxora Vault.
             </h1>
-            <p className="text-base sm:text-lg text-[var(--fx-mu)] leading-relaxed">
-              Explore resources, workflows and practical knowledge designed to help you work smarter.
+            <p className="text-sm sm:text-lg text-[var(--fx-mu)] leading-relaxed">
+              Free guides, workflows, SOPs, and practical resources.
             </p>
           </div>
 
@@ -165,35 +158,32 @@ export default function VaultPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search guides, workflows, SOPs, templates..."
-              className="w-full rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] pl-11 pr-4 py-3 text-sm text-[var(--fx-tx)] placeholder:text-[var(--fx-mu)] focus:outline-none focus:border-[#7c6cff]"
+              placeholder="Search guides, workflows, SOPs..."
+              className="w-full rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] pl-11 pr-4 py-2.5 sm:py-3 text-sm text-[var(--fx-tx)] placeholder:text-[var(--fx-mu)] focus:outline-none focus:border-[#7c6cff]"
             />
           </div>
         </section>
 
-        {/* Categories Filter */}
-        <section ref={categoriesRef} id="categories" className="space-y-4 scroll-mt-28">
-          <h2 className="text-xs uppercase tracking-[0.18em] text-[var(--fx-mu)] font-semibold">
-            Browse Categories
-          </h2>
-          <div className="flex flex-wrap gap-2">
+        {/* Categories Filter (Single scrollable row on mobile) */}
+        <section ref={categoriesRef} id="categories" className="space-y-2.5 scroll-mt-24">
+          <div className="flex overflow-x-auto sm:flex-wrap gap-2 pb-1">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}
-              className={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium border transition ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium border transition ${
                 activeCategory === 'all'
                   ? 'bg-[#7c6cff] border-[#7c6cff] text-white'
                   : 'border-[var(--fx-line)] bg-[var(--fx-s1)] text-[var(--fx-mu)] hover:text-[var(--fx-tx)]'
               }`}
             >
-              All Resources
+              All
             </button>
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium border transition ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium border transition ${
                   activeCategory === cat.id
                     ? 'bg-[#7c6cff] border-[#7c6cff] text-white'
                     : 'border-[var(--fx-line)] bg-[var(--fx-s1)] text-[var(--fx-mu)] hover:text-[var(--fx-tx)]'
@@ -256,12 +246,12 @@ export default function VaultPage() {
 
             {/* Featured */}
             {!search.trim() && activeCategory === 'all' && featured.length > 0 && (
-              <section className="space-y-5">
+              <section className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#7c6cff]" />
-                  <h2 className="text-xl font-semibold">Featured Resources</h2>
+                  <h2 className="text-lg sm:text-xl font-semibold">Featured</h2>
                 </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                   {featured.map((r) => (
                     <ResourceCard key={r.id} item={r} />
                   ))}
@@ -269,36 +259,24 @@ export default function VaultPage() {
               </section>
             )}
 
-            {/* Recently Added */}
+            {/* All Resources */}
             {!search.trim() && activeCategory === 'all' && (
-              <section className="space-y-5">
-                <h2 className="text-xl font-semibold">Recently Added</h2>
-                {recent.length === 0 ? (
+              <section className="space-y-4">
+                <h2 className="text-lg sm:text-xl font-semibold">All Resources</h2>
+                {resources.length === 0 ? (
                   <div className="rounded-2xl border border-[var(--fx-line)] bg-[var(--fx-s1)] p-8 text-center space-y-2">
                     <p className="text-base font-medium">No published resources yet.</p>
                     <p className="text-sm text-[var(--fx-mu)]">
-                      Administrators can publish PDF guides, Drive links, and SOPs from Vault Studio.
+                      Published guides, workflows, and templates will appear here.
                     </p>
                   </div>
                 ) : (
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {recent.map((r) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+                    {resources.map((r) => (
                       <ResourceCard key={r.id} item={r} />
                     ))}
                   </div>
                 )}
-              </section>
-            )}
-
-            {/* Popular */}
-            {!search.trim() && activeCategory === 'all' && popular.length > 0 && (
-              <section className="space-y-5">
-                <h2 className="text-xl font-semibold">Popular Resources</h2>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {popular.map((r) => (
-                    <ResourceCard key={r.id} item={r} />
-                  ))}
-                </div>
               </section>
             )}
 

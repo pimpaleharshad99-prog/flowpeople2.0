@@ -959,6 +959,36 @@ export default function FluxoraHomePage() {
               </div>
             </div>
           </div>
+
+          {/* Fluxora Vault Strip */}
+          <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#0b0c10] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="space-y-1.5 max-w-xl">
+              <div className="text-[11px] uppercase tracking-[0.18em] text-[#4cc9f0] font-semibold">
+                Free Resource Library · Fluxora Vault
+              </div>
+              <h3 className="text-xl sm:text-2xl font-semibold text-[#f4f5f8]">
+                Guides, workflows, SOPs &amp; learning paths.
+              </h3>
+              <p className="text-sm text-[#8b909d]">
+                Browse practical templates, automation playbooks, and step-by-step tutorials.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/vault"
+                className="fx-btn p !px-4 !py-2 !text-xs sm:!text-sm"
+              >
+                <span>Open Vault</span>
+                <ArrowRight size={14} />
+              </Link>
+              <Link
+                to="/vault/learn"
+                className="fx-btn g !px-4 !py-2 !text-xs sm:!text-sm"
+              >
+                <span>Learn</span>
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -88,13 +88,13 @@ export default function VaultLearnPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex overflow-x-auto sm:flex-wrap gap-2 pb-1">
             {DIFFICULTIES.map((lvl) => (
               <button
                 key={lvl}
                 type="button"
                 onClick={() => setDifficulty(lvl)}
-                className={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium border transition ${
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium border transition ${
                   difficulty === lvl
                     ? 'bg-[#7c6cff] border-[#7c6cff] text-white'
                     : 'border-[var(--fx-line)] bg-[var(--fx-s1)] text-[var(--fx-mu)] hover:text-[var(--fx-tx)]'
