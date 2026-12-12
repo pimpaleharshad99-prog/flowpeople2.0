@@ -266,10 +266,10 @@ export default function Footer() {
 
         <div
           style={{ borderTopColor: 'var(--fx-line)', color: 'var(--fx-mu)' }}
-          className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-7 text-xs sm:flex-row"
+          className="mt-12 flex flex-col items-center justify-between gap-3 border-t pt-7 text-xs sm:flex-row"
         >
-          <span>© {new Date().getFullYear()} Fluxora. All rights reserved.</span>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-start">
+            <span>© {new Date().getFullYear()} Fluxora. All rights reserved.</span>
             <Link to="/privacy" className="hover:text-[var(--fx-tx)] transition">
               Privacy Policy
             </Link>
@@ -277,6 +277,19 @@ export default function Footer() {
               Terms &amp; Conditions
             </Link>
           </div>
+          <span className="group inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-normal text-[var(--fx-mu)] transition-colors duration-200 hover:text-[var(--fx-tx)]">
+            <span>Engineered with</span>
+            <span
+              aria-label="love"
+              className="inline-block text-[11px] leading-none text-[#EF4444] transition-all duration-200 group-hover:text-[#F87171] group-hover:brightness-110"
+              style={{
+                fontFamily: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif',
+              }}
+            >
+              ❤️
+            </span>
+            <span>by Harshad &amp; Gaurex</span>
+          </span>
         </div>
       </div>
 
