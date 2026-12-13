@@ -855,6 +855,55 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
     return json(res, 200, { enrollment: data });
   }
 
+  // Admin: Delete a user (student or superadmin) from Auth & profiles
+  if (pathname === '/api/academy/admin/delete-user' && req.method === 'POST') {
+    const admin = await validateSessionFromRequest(req);
+    if (!admin) return json(res, 401, { error: 'Unauthorized' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { userId } = bodyResult.data;
+    if (!userId || typeof userId !== 'string') {
+      return json(res, 400, { error: 'userId is required.' });
+    }
+    if (userId === admin.id) {
+      return json(res, 400, { error: 'You cannot delete your own active admin account.' });
+    }
+
+    const { data: targetProfile } = await supabase
+      .from('profiles')
+      .select('id, email, role')
+      .eq('id', userId)
+      .maybeSingle();
+
+    // Remove restrictive order FKs first so auth user deletion cascades cleanly
+    const { error: ordersErr } = await supabase
+      .from('academy_orders')
+      .delete()
+      .eq('user_id', userId);
+    if (ordersErr) return json(res, 500, { error: ordersErr.message });
+
+    const { error: authErr } = await supabase.auth.admin.deleteUser(userId);
+    if (authErr && !/not found/i.test(authErr.message || '')) {
+      return json(res, 500, { error: authErr.message });
+    }
+
+    const { error: profErr } = await supabase.from('profiles').delete().eq('id', userId);
+    if (profErr) return json(res, 500, { error: profErr.message });
+
+    await supabase.from('academy_audit_logs').insert([
+      {
+        actor_id: admin.id,
+        action: 'admin_delete_user',
+        entity_type: 'profile',
+        entity_id: userId,
+        details: { email: targetProfile?.email || null, role: targetProfile?.role || null },
+      },
+    ]);
+
+    return json(res, 200, { deleted: true, userId });
+  }
+
   // Admin: Students & Payments & Enrollments enriched view
   if (pathname === '/api/academy/admin/overview' && req.method === 'GET') {
     const admin = await validateSessionFromRequest(req);

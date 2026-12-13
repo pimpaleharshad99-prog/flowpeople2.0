@@ -148,6 +148,7 @@ async function runTests() {
     { method: 'POST', url: '/api/academy/admin/revoke-certificate', body: '{}', expected: 401 },
     { method: 'POST', url: '/api/academy/admin/refund', body: '{}', expected: 401 },
     { method: 'POST', url: '/api/academy/admin/enroll', body: '{}', expected: 401 },
+    { method: 'POST', url: '/api/academy/admin/delete-user', body: '{}', expected: 401 },
     { method: 'POST', url: '/api/academy/razorpay-webhook', body: '{"event":"order.paid"}', expected: 400 },
   ];
 

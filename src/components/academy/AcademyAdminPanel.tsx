@@ -1013,19 +1013,19 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
             </button>
           </div>
 
-          {/* Registered Learners */}
+          {/* Registered Learners & Admins */}
           <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
             <div className="px-4 py-3 border-b border-white/10 text-xs font-semibold uppercase tracking-wider text-[#9ca3af]">
-              Registered Learners ({overview.students.filter((s) => s.role === 'student' || !s.role).length})
+              Users &amp; Learners ({overview.students.length} total • {overview.students.filter((s) => s.role === 'student' || !s.role).length} students)
             </div>
-            <table className="w-full min-w-[680px] text-sm text-left">
+            <table className="w-full min-w-[740px] text-sm text-left">
               <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
                 <tr>
-                  <th className="px-4 py-3">Learner</th>
+                  <th className="px-4 py-3">User</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Enrollments</th>
                   <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3 text-right">Grant Access</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10">
@@ -1045,31 +1045,57 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         {st.created_at ? new Date(st.created_at).toLocaleDateString() : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {overview.courses.length > 0 && (
-                          <select
-                            defaultValue=""
-                            onChange={async (e) => {
-                              const cid = e.target.value;
-                              e.target.value = '';
-                              if (!cid) return;
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {overview.courses.length > 0 && (
+                            <select
+                              defaultValue=""
+                              onChange={async (e) => {
+                                const cid = e.target.value;
+                                e.target.value = '';
+                                if (!cid) return;
+                                try {
+                                  await academyService.grantEnrollment(st.id, cid);
+                                  await loadOverview();
+                                  onFlash('ok', `Granted course access to ${st.email}.`);
+                                } catch (err: any) {
+                                  onFlash('err', err.message);
+                                }
+                              }}
+                              className="rounded border border-white/15 bg-[#08090a] px-2 py-1 text-xs"
+                            >
+                              <option value="">+ Enroll in course...</option>
+                              {overview.courses.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.title}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const roleLabel = st.role || 'student';
+                              if (
+                                !window.confirm(
+                                  `Delete ${roleLabel} "${st.email}" permanently? This removes their account, enrollments, and progress.`
+                                )
+                              ) {
+                                return;
+                              }
                               try {
-                                await academyService.grantEnrollment(st.id, cid);
+                                await academyService.deleteUser(st.id);
                                 await loadOverview();
-                                onFlash('ok', `Granted course access to ${st.email}.`);
+                                onFlash('ok', `Deleted ${st.email}.`);
                               } catch (err: any) {
                                 onFlash('err', err.message);
                               }
                             }}
-                            className="rounded border border-white/15 bg-[#08090a] px-2 py-1 text-xs"
+                            className="inline-flex items-center gap-1 rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/20"
+                            title={`Delete ${st.email}`}
                           >
-                            <option value="">+ Enroll in course...</option>
-                            {overview.courses.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.title}
-                              </option>
-                            ))}
-                          </select>
-                        )}
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

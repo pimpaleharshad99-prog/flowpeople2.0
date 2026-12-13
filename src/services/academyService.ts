@@ -626,6 +626,13 @@ export const academyService = {
     });
   },
 
+  deleteUser(userId: string) {
+    return authFetch('/api/academy/admin/delete-user', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    });
+  },
+
   async toggleEnrollmentStatus(enrollmentId: string, status: 'active' | 'revoked', reason = '') {
     const { error } = await supabase
       .from('academy_enrollments')
