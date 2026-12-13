@@ -570,13 +570,22 @@ export default function VaultAdminPage() {
               </p>
               <h1 className="text-lg font-semibold mt-0.5">Admin Studio</h1>
             </div>
-            <Link
-              to="/vault"
-              className="text-xs text-[#9ca3af] hover:text-white inline-flex items-center gap-1"
-              title="Open Public Vault"
-            >
-              Live <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-2.5">
+              <Link
+                to="/admin"
+                className="text-xs text-[#9ca3af] hover:text-white inline-flex items-center gap-1"
+                title="Open Leads CRM"
+              >
+                Leads
+              </Link>
+              <Link
+                to="/vault"
+                className="text-xs text-[#9ca3af] hover:text-white inline-flex items-center gap-1"
+                title="Open Public Vault"
+              >
+                Live <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
 
           <nav className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5">

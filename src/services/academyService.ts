@@ -619,6 +619,13 @@ export const academyService = {
     });
   },
 
+  grantEnrollment(userId: string, courseId: string) {
+    return authFetch('/api/academy/admin/enroll', {
+      method: 'POST',
+      body: JSON.stringify({ userId, courseId }),
+    });
+  },
+
   async toggleEnrollmentStatus(enrollmentId: string, status: 'active' | 'revoked', reason = '') {
     const { error } = await supabase
       .from('academy_enrollments')

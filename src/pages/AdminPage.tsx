@@ -437,6 +437,14 @@ export default function AdminPage() {
               <div className="text-[10px] text-[#64748B]">{user.email}</div>
             </div>
 
+            <Link
+              to="/vault/admin"
+              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-[#4F46E5] transition hover:bg-[#4F46E5] hover:text-white"
+            >
+              <span>Vault &amp; Academy</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+
             <button
               type="button"
               onClick={handleLogout}

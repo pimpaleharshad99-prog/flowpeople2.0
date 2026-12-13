@@ -72,7 +72,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
     submissions: AcademySubmission[];
     certificates: AcademyCertificate[];
     refunds: any[];
-    students: { id: string; full_name: string; email: string }[];
+    students: { id: string; full_name: string; email: string; role?: string; is_active?: boolean; created_at?: string }[];
   }>({
     courses: [],
     enrollments: [],
@@ -1001,9 +1001,95 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
 
       {/* STUDENTS & ENROLLMENTS */}
       {activeTab === 'academy_students' && (
-        <div className="space-y-4">
-          <h2 className="text-2xl font-semibold">Students &amp; Enrollments</h2>
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-semibold">Students &amp; Enrollments</h2>
+            <button
+              type="button"
+              onClick={loadOverview}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#12141a] px-3 py-1.5 text-xs hover:bg-white/5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </button>
+          </div>
+
+          {/* Registered Learners */}
           <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
+            <div className="px-4 py-3 border-b border-white/10 text-xs font-semibold uppercase tracking-wider text-[#9ca3af]">
+              Registered Learners ({overview.students.filter((s) => s.role === 'student' || !s.role).length})
+            </div>
+            <table className="w-full min-w-[680px] text-sm text-left">
+              <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
+                <tr>
+                  <th className="px-4 py-3">Learner</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Enrollments</th>
+                  <th className="px-4 py-3">Joined</th>
+                  <th className="px-4 py-3 text-right">Grant Access</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10">
+                {overview.students.map((st) => {
+                  const enrCount = overview.enrollments.filter(
+                    (e) => e.user_id === st.id && e.status === 'active'
+                  ).length;
+                  return (
+                    <tr key={st.id}>
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{st.full_name || 'Learner'}</p>
+                        <p className="text-xs text-[#9ca3af]">{st.email}</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs">{st.role || 'student'}</td>
+                      <td className="px-4 py-3 text-xs">{enrCount} active</td>
+                      <td className="px-4 py-3 text-xs text-[#9ca3af]">
+                        {st.created_at ? new Date(st.created_at).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {overview.courses.length > 0 && (
+                          <select
+                            defaultValue=""
+                            onChange={async (e) => {
+                              const cid = e.target.value;
+                              e.target.value = '';
+                              if (!cid) return;
+                              try {
+                                await academyService.grantEnrollment(st.id, cid);
+                                await loadOverview();
+                                onFlash('ok', `Granted course access to ${st.email}.`);
+                              } catch (err: any) {
+                                onFlash('err', err.message);
+                              }
+                            }}
+                            className="rounded border border-white/15 bg-[#08090a] px-2 py-1 text-xs"
+                          >
+                            <option value="">+ Enroll in course...</option>
+                            {overview.courses.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.title}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {overview.students.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-[#9ca3af]">
+                      No registered users found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Course Enrollments */}
+          <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
+            <div className="px-4 py-3 border-b border-white/10 text-xs font-semibold uppercase tracking-wider text-[#9ca3af]">
+              Course Enrollments ({overview.enrollments.length})
+            </div>
             <table className="w-full min-w-[680px] text-sm text-left">
               <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
                 <tr>
@@ -1049,6 +1135,13 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     </tr>
                   );
                 })}
+                {overview.enrollments.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-[#9ca3af]">
+                      No course enrollments yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

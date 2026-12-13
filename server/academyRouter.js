@@ -814,32 +814,65 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
     return json(res, 200, { certificate: data });
   }
 
+  // Admin: Manual course enrollment grant (for testing/scholarships)
+  if (pathname === '/api/academy/admin/enroll' && req.method === 'POST') {
+    const admin = await validateSessionFromRequest(req);
+    if (!admin) return json(res, 401, { error: 'Unauthorized' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { userId, courseId } = bodyResult.data;
+    if (!userId || !courseId) return json(res, 400, { error: 'userId and courseId are required.' });
+
+    const { data, error } = await supabase
+      .from('academy_enrollments')
+      .upsert(
+        {
+          user_id: userId,
+          course_id: courseId,
+          status: 'active',
+          revoked_reason: '',
+          revoked_at: null,
+          revoked_by: null,
+          unlocked_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,course_id' }
+      )
+      .select()
+      .single();
+
+    if (error) return json(res, 500, { error: error.message });
+    await supabase.from('academy_audit_logs').insert([
+      {
+        actor_id: admin.id,
+        action: 'admin_manual_enroll',
+        entity_type: 'academy_enrollment',
+        entity_id: data.id,
+        details: { user_id: userId, course_id: courseId },
+      },
+    ]);
+    return json(res, 200, { enrollment: data });
+  }
+
   // Admin: Students & Payments & Enrollments enriched view
   if (pathname === '/api/academy/admin/overview' && req.method === 'GET') {
     const admin = await validateSessionFromRequest(req);
     if (!admin) return json(res, 401, { error: 'Unauthorized' });
 
-    const [coursesRes, enrollRes, ordersRes, subsRes, certsRes, refundsRes] = await Promise.all([
-      supabase.from('academy_courses').select('*').order('created_at', { ascending: false }),
-      supabase.from('academy_enrollments').select('*').order('created_at', { ascending: false }),
-      supabase.from('academy_orders').select('*').order('created_at', { ascending: false }),
-      supabase.from('academy_project_submissions').select('*').order('submitted_at', { ascending: false }),
-      supabase.from('academy_certificates').select('*').order('issued_at', { ascending: false }),
-      supabase.from('academy_refunds').select('*').order('created_at', { ascending: false }),
-    ]);
-
-    const userIds = Array.from(
-      new Set([
-        ...(enrollRes.data || []).map((e) => e.user_id),
-        ...(ordersRes.data || []).map((o) => o.user_id),
-        ...(subsRes.data || []).map((s) => s.user_id),
-      ])
-    ).filter(Boolean);
-
-    const { data: students } =
-      userIds.length > 0
-        ? await supabase.from('profiles').select('id, full_name, email').in('id', userIds)
-        : { data: [] };
+    const [coursesRes, enrollRes, ordersRes, subsRes, certsRes, refundsRes, profilesRes] =
+      await Promise.all([
+        supabase.from('academy_courses').select('*').order('created_at', { ascending: false }),
+        supabase.from('academy_enrollments').select('*').order('created_at', { ascending: false }),
+        supabase.from('academy_orders').select('*').order('created_at', { ascending: false }),
+        supabase.from('academy_project_submissions').select('*').order('submitted_at', { ascending: false }),
+        supabase.from('academy_certificates').select('*').order('issued_at', { ascending: false }),
+        supabase.from('academy_refunds').select('*').order('created_at', { ascending: false }),
+        supabase
+          .from('profiles')
+          .select('id, full_name, email, role, is_active, created_at')
+          .order('created_at', { ascending: false }),
+      ]);
 
     return json(res, 200, {
       courses: coursesRes.data || [],
@@ -848,7 +881,7 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
       submissions: subsRes.data || [],
       certificates: certsRes.data || [],
       refunds: refundsRes.data || [],
-      students: students || [],
+      students: profilesRes.data || [],
     });
   }
 
