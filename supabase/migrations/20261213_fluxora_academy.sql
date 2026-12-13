@@ -47,7 +47,9 @@ set search_path = public
 as $$
 begin
   if (new.role is distinct from old.role or new.is_active is distinct from old.is_active) then
-    if not public.is_admin() and current_setting('role', true) not in ('service_role', 'postgres') then
+    if not public.is_admin()
+       and current_user not in ('postgres', 'supabase_admin')
+       and current_setting('role', true) not in ('service_role', 'postgres', 'supabase_admin') then
       raise exception 'Forbidden: cannot modify role or activation status';
     end if;
   end if;
