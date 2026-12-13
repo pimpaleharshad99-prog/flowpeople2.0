@@ -26,6 +26,13 @@ import VaultLearnPage from './pages/VaultLearnPage';
 import VaultLessonPage from './pages/VaultLessonPage';
 import VaultAdminLoginPage from './pages/VaultAdminLoginPage';
 import VaultAdminPage from './pages/VaultAdminPage';
+import VaultCoursesPage from './pages/VaultCoursesPage';
+import VaultCourseDetailPage from './pages/VaultCourseDetailPage';
+import VaultMyLearningPage from './pages/VaultMyLearningPage';
+import VaultMyProjectsPage from './pages/VaultMyProjectsPage';
+import VaultMyCertificatesPage from './pages/VaultMyCertificatesPage';
+import VaultProfilePage from './pages/VaultProfilePage';
+import VerifyCertificatePage from './pages/VerifyCertificatePage';
 
 function AppLayout() {
   const location = useLocation();
@@ -61,11 +68,19 @@ function AppLayout() {
           <Route path="/who-its-for" element={<WhoItsForPage />} />
           <Route path="/contact" element={<Navigate to="/#contact" replace />} />
 
-          {/* Fluxora Vault */}
+          {/* Fluxora Vault & Academy */}
           <Route path="/vault" element={<VaultPage />} />
           <Route path="/vault/resource/:slug" element={<VaultResourcePage />} />
           <Route path="/vault/learn" element={<VaultLearnPage />} />
           <Route path="/vault/learn/:slug" element={<VaultLessonPage />} />
+          <Route path="/vault/courses" element={<VaultCoursesPage />} />
+          <Route path="/vault/courses/:slug" element={<VaultCourseDetailPage />} />
+          <Route path="/vault/my-learning" element={<VaultMyLearningPage />} />
+          <Route path="/vault/my-learning/:slug" element={<VaultMyLearningPage />} />
+          <Route path="/vault/my-projects" element={<VaultMyProjectsPage />} />
+          <Route path="/vault/my-certificates" element={<VaultMyCertificatesPage />} />
+          <Route path="/vault/profile" element={<VaultProfilePage />} />
+          <Route path="/verify/:verificationToken" element={<VerifyCertificatePage />} />
           <Route path="/vault/admin/login" element={<VaultAdminLoginPage />} />
           <Route path="/vault/admin" element={<VaultAdminPage />} />
 

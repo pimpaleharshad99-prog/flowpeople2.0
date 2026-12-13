@@ -12,6 +12,11 @@ import {
   LayoutDashboard,
   Link2,
   LogOut,
+  Award,
+  CreditCard,
+  FolderCheck,
+  GraduationCap,
+  HardDrive,
   Pencil,
   Plus,
   Search,
@@ -21,6 +26,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import AcademyAdminPanel, { AcademyAdminTab } from '../components/academy/AcademyAdminPanel';
 import { Lead } from '../lib/database';
 import { leadService } from '../services/leadService';
 import { vaultAuth, VaultAdminUser } from '../lib/vaultAuth';
@@ -50,7 +56,8 @@ type TabId =
   | 'featured'
   | 'learning'
   | 'categories'
-  | 'settings';
+  | 'settings'
+  | AcademyAdminTab;
 
 const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -60,6 +67,13 @@ const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ classNa
   { id: 'featured', label: 'Featured Content', icon: Star },
   { id: 'learning', label: 'Manage Learning', icon: BookOpen },
   { id: 'categories', label: 'Categories', icon: FolderKanban },
+  { id: 'academy_overview', label: 'Academy Overview', icon: GraduationCap },
+  { id: 'academy_courses', label: 'Courses & Modules', icon: BookOpen },
+  { id: 'academy_students', label: 'Students', icon: Users },
+  { id: 'academy_payments', label: 'Razorpay Payments', icon: CreditCard },
+  { id: 'academy_reviews', label: 'Project Reviews', icon: FolderCheck },
+  { id: 'academy_certificates', label: 'Certificates', icon: Award },
+  { id: 'academy_drive', label: 'Drive & Settings', icon: HardDrive },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -191,6 +205,15 @@ export default function VaultAdminPage() {
       setAdmin(res.user);
       setAuthLoading(false);
       loadAll();
+      const params = new URLSearchParams(window.location.search);
+      const driveParam = params.get('drive');
+      if (driveParam === 'connected') {
+        setActiveTab('academy_drive');
+        flash('ok', 'Google Drive connected and Fluxora Academy folder structure initialized.');
+      } else if (driveParam === 'error') {
+        setActiveTab('academy_drive');
+        flash('err', 'Google Drive connection failed. Check OAuth credentials and try again.');
+      }
     });
     return () => {
       active = false;
@@ -1675,6 +1698,15 @@ export default function VaultAdminPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* FLUXORA ACADEMY ADMIN MODULES */}
+        {activeTab.startsWith('academy_') && admin && (
+          <AcademyAdminPanel
+            activeTab={activeTab as AcademyAdminTab}
+            onFlash={flash}
+            adminId={admin.id}
+          />
         )}
       </main>
     </div>

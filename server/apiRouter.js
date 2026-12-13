@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { getSupabaseAdmin, getSupabaseAnon, checkSupabaseHealth, getPgPool } from './supabase.js';
 import { sendLeadNotification } from './notifications.js';
+import { handleAcademyRequest } from './academyRouter.js';
 import {
   validateSessionFromRequest,
   getSupabaseTokenFromRequest,
@@ -23,8 +24,11 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:3000',
   'http://127.0.0.1:4173',
   'https://flowpeoplefluxora.vercel.app',
+  'https://fluxorahq.vercel.app',
   'https://flowpeople.in',
   'https://www.flowpeople.in',
+  'https://getflowpeople.in',
+  'https://www.getflowpeople.in',
 ];
 
 // In-memory rate limiter for public inquiry form submissions: max 15 submissions per 15 mins per IP
@@ -545,6 +549,13 @@ export async function handleApiRequest(req, res, next) {
       }
 
       return res.end(JSON.stringify({ success: true, deletedCount: deleted.length }));
+    }
+
+    // =====================================================================
+    // 6. FLUXORA ACADEMY ROUTES: /api/academy/*
+    // =====================================================================
+    if (pathname.startsWith('/api/academy/')) {
+      return await handleAcademyRequest(req, res, pathname, url, parseJsonBody);
     }
 
     // 404 handler for unknown API routes

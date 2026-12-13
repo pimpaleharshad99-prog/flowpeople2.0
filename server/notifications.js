@@ -36,12 +36,66 @@ function createTransporter() {
   });
 }
 
+export async function sendEmailMessage({ to, subject, html, text, replyTo, idempotencyKey }) {
+  const emailFrom = process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
+  const recipients = Array.isArray(to)
+    ? to
+    : String(to || '')
+        .split(',')
+        .map((e) => e.trim())
+        .filter(Boolean);
+  if (recipients.length === 0) return { ok: false, error: 'No recipients' };
+
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey && resendKey !== 're_your_actual_key') {
+    try {
+      const resend = new Resend(resendKey);
+      const { data, error } = await resend.emails.send(
+        {
+          from: emailFrom,
+          to: recipients,
+          replyTo: replyTo || undefined,
+          subject,
+          html,
+          text,
+        },
+        idempotencyKey ? { idempotencyKey } : undefined
+      );
+      if (error) {
+        console.error('[Notification] Resend API error:', error.message || error);
+      } else {
+        console.log(`[Notification] Resend email sent (id: ${data?.id}) to ${recipients.join(', ')}`);
+        return { ok: true, id: data?.id };
+      }
+    } catch (err) {
+      console.error('[Notification] Resend unexpected error:', err?.message);
+    }
+  }
+
+  try {
+    const transporter = createTransporter();
+    if (transporter) {
+      await transporter.sendMail({
+        from: emailFrom,
+        to: recipients.join(', '),
+        subject,
+        text,
+        html,
+      });
+      console.log(`[Notification] SMTP email dispatched to ${recipients.join(', ')}`);
+      return { ok: true };
+    }
+  } catch (err) {
+    console.error('[Notification] Failed to send email:', err.message);
+  }
+  return { ok: false };
+}
+
 /**
  * Dispatch an email and/or webhook notification for a new incoming lead
  */
 export async function sendLeadNotification(lead) {
   const adminEmail = process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL;
-  const emailFrom = process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM;
   const recipients = adminEmail
     .split(',')
     .map((e) => e.trim())
@@ -133,51 +187,14 @@ Message: ${lead.message || 'None'}
 Review in Admin Dashboard: https://fluxorahq.vercel.app/vault/admin
   `.trim();
 
-  // 1. Primary: Send via Resend when RESEND_API_KEY is configured
-  const resendKey = process.env.RESEND_API_KEY;
-  if (resendKey && resendKey !== 're_your_actual_key') {
-    try {
-      const resend = new Resend(resendKey);
-      const { data, error } = await resend.emails.send(
-        {
-          from: emailFrom,
-          to: recipients,
-          replyTo: lead.business_email || undefined,
-          subject,
-          html: htmlContent,
-          text: textContent,
-        },
-        lead.id ? { idempotencyKey: `lead-${lead.id}` } : undefined
-      );
-      if (error) {
-        console.error('[Notification] Resend API error:', error.message || error);
-      } else {
-        console.log(`[Notification] Resend email sent (id: ${data?.id}) to ${recipients.join(', ')}`);
-        return;
-      }
-    } catch (err) {
-      console.error('[Notification] Resend unexpected error:', err?.message);
-    }
-  }
-
-  // 2. Fallback: SMTP / Gmail if configured
-  try {
-    const transporter = createTransporter();
-    if (transporter) {
-      await transporter.sendMail({
-        from: emailFrom,
-        to: recipients.join(', '),
-        subject,
-        text: textContent,
-        html: htmlContent,
-      });
-      console.log(`[Notification] SMTP email dispatched to ${recipients.join(', ')}`);
-    } else {
-      console.log(`[Notification] Email provider not configured. Lead recorded: ${lead.full_name} (${lead.business_email})`);
-    }
-  } catch (err) {
-    console.error('[Notification] Failed to send email alert:', err.message);
-  }
+  await sendEmailMessage({
+    to: recipients,
+    subject,
+    html: htmlContent,
+    text: textContent,
+    replyTo: lead.business_email || undefined,
+    idempotencyKey: lead.id ? `lead-${lead.id}` : undefined,
+  });
 
   // 2. Try sending webhook notification if WEBHOOK_URL is configured
   const webhookUrl = process.env.NOTIFICATION_WEBHOOK_URL || process.env.SLACK_WEBHOOK_URL || process.env.DISCORD_WEBHOOK_URL;
