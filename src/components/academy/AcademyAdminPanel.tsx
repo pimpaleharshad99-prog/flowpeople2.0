@@ -159,6 +159,9 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
       setModules(syl.modules);
       setLessons(syl.lessons);
       setResources(res);
+      if (syl.modules.length > 0) {
+        setLessonForm((p) => (p.module_id ? p : { ...p, module_id: syl.modules[0].id }));
+      }
     } catch (err: any) {
       onFlash('err', err.message || 'Failed loading curriculum.');
     }
@@ -270,21 +273,47 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
     await loadCurriculum(selectedCourseId);
   };
 
+  const detectVideoDuration = (file: File): Promise<number> =>
+    new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const vid = document.createElement('video');
+      vid.preload = 'metadata';
+      vid.onloadedmetadata = () => {
+        const secs = Number.isFinite(vid.duration) ? Math.round(vid.duration) : 0;
+        URL.revokeObjectURL(url);
+        resolve(secs);
+      };
+      vid.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(0);
+      };
+      vid.src = url;
+    });
+
   const handleVideoFileUpload = async (file: File) => {
     if (!selectedCourseId || !lessonForm.module_id) {
       return onFlash('err', 'Select a course and module first before uploading video.');
     }
     try {
       setUploadPct(0);
-      const uploaded = await uploadFileToDriveResumable({
-        file,
-        scope: 'course_asset',
-        courseId: selectedCourseId,
-        moduleId: lessonForm.module_id,
-        category: 'video',
-        onProgress: setUploadPct,
-      });
-      setLessonForm((p) => ({ ...p, drive_file_id: uploaded.id }));
+      const [detectedDuration, uploaded] = await Promise.all([
+        detectVideoDuration(file),
+        uploadFileToDriveResumable({
+          file,
+          scope: 'course_asset',
+          courseId: selectedCourseId,
+          moduleId: lessonForm.module_id,
+          category: 'video',
+          onProgress: setUploadPct,
+        }),
+      ]);
+      const fallbackTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      setLessonForm((p) => ({
+        ...p,
+        drive_file_id: uploaded.id,
+        title: p.title.trim() ? p.title : fallbackTitle,
+        video_duration_seconds: detectedDuration > 0 ? detectedDuration : p.video_duration_seconds,
+      }));
       onFlash('ok', `Video uploaded to Drive (${uploaded.name}).`);
     } catch (err: any) {
       onFlash('err', err.message || 'Drive video upload failed.');
