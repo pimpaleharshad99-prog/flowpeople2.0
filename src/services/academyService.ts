@@ -158,6 +158,13 @@ async function authFetch(path: string, init: RequestInit = {}) {
   return body;
 }
 
+export function toUserFriendlyError(err: unknown, fallback = 'Something went wrong. Please try again shortly.'): string {
+  const raw = typeof err === 'string' ? err : (err as any)?.message || '';
+  if (!raw) return fallback;
+  const technical = /schema cache|PGRST|public\.|relation "|violates |syntax error|Failed to fetch|NetworkError|Unexpected token/i;
+  return technical.test(raw) ? fallback : raw;
+}
+
 export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds || 0));
   const m = Math.floor(s / 60);

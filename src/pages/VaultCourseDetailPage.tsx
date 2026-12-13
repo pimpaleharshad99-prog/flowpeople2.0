@@ -19,6 +19,7 @@ import {
   academyService,
   formatDuration,
   loadRazorpayCheckoutScript,
+  toUserFriendlyError,
 } from '../services/academyService';
 
 export default function VaultCourseDetailPage() {
@@ -55,7 +56,7 @@ export default function VaultCourseDetailPage() {
         setEnrolled(myEnr.some((e) => e.course_id === syl.course!.id));
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to load course details.');
+      setErrorMsg(toUserFriendlyError(err, 'Unable to load course details right now. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -112,7 +113,7 @@ export default function VaultCourseDetailPage() {
               setStatusMsg(verify.message || 'Payment authorized; confirmation pending webhook.');
             }
           } catch (err: any) {
-            setErrorMsg(err?.message || 'Signature verification failed.');
+            setErrorMsg(toUserFriendlyError(err, 'Payment verification failed. Please contact support if charged.'));
           } finally {
             setBuying(false);
           }
@@ -133,7 +134,7 @@ export default function VaultCourseDetailPage() {
       rzp.open();
     } catch (err: any) {
       setBuying(false);
-      setErrorMsg(err?.message || 'Unable to start checkout.');
+      setErrorMsg(toUserFriendlyError(err, 'Unable to start checkout right now. Please try again.'));
     }
   };
 

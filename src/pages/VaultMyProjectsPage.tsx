@@ -9,6 +9,7 @@ import {
   AcademyEnrollment,
   academyService,
   AcademySubmission,
+  toUserFriendlyError,
   uploadFileToDriveResumable,
 } from '../services/academyService';
 
@@ -61,7 +62,9 @@ export default function VaultMyProjectsPage() {
         if (!selectedCourseId && crList.length > 0) setSelectedCourseId(crList[0].id);
       }
     } catch (e: any) {
-      setMsg({ type: 'err', text: e?.message || 'Unable to load project submissions.' });
+      if (!/schema cache|PGRST|public\./i.test(e?.message || '')) {
+        setMsg({ type: 'err', text: toUserFriendlyError(e, 'Unable to load projects right now. Please try again shortly.') });
+      }
     } finally {
       setLoading(false);
     }
@@ -85,7 +88,7 @@ export default function VaultMyProjectsPage() {
       setAttachments((p) => [...p, { name: uploaded.name, driveFileId: uploaded.id, mimeType: uploaded.mimeType }]);
       setMsg({ type: 'ok', text: `Uploaded ${uploaded.name} to Drive.` });
     } catch (err: any) {
-      setMsg({ type: 'err', text: err.message });
+      setMsg({ type: 'err', text: toUserFriendlyError(err, 'Could not upload file. Please try again.') });
     } finally {
       setUploadPct(null);
     }
@@ -108,7 +111,7 @@ export default function VaultMyProjectsPage() {
       await load();
       setMsg({ type: 'ok', text: 'Project submitted for admin review!' });
     } catch (err: any) {
-      setMsg({ type: 'err', text: err.message });
+      setMsg({ type: 'err', text: toUserFriendlyError(err, 'Could not submit project right now. Please try again.') });
     } finally {
       setSubmitting(false);
     }

@@ -4,7 +4,7 @@ import { Award, Download, ExternalLink } from 'lucide-react';
 import VaultSubNav from '../components/VaultSubNav';
 import StudentAuthModal from '../components/academy/StudentAuthModal';
 import { supabase } from '../lib/supabase';
-import { AcademyCertificate, academyService } from '../services/academyService';
+import { AcademyCertificate, academyService, toUserFriendlyError } from '../services/academyService';
 
 export default function VaultMyCertificatesPage() {
   const [user, setUser] = useState<any>(null);
@@ -23,7 +23,8 @@ export default function VaultMyCertificatesPage() {
         setCerts(await academyService.getMyCertificates());
       }
     } catch (e: any) {
-      setErr(e?.message || 'Unable to load certificates.');
+      const msg = toUserFriendlyError(e, 'Unable to load certificates right now. Please try again shortly.');
+      if (!/schema cache|PGRST|public\./i.test(e?.message || '')) setErr(msg);
     } finally {
       setLoading(false);
     }
@@ -95,7 +96,7 @@ export default function VaultMyCertificatesPage() {
                         try {
                           await academyService.downloadCertificatePdf(cert.id, cert.certificate_number);
                         } catch (e: any) {
-                          setErr(e.message);
+                          setErr(toUserFriendlyError(e, 'Could not download certificate right now. Please try again.'));
                         }
                       }}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--fx-btn-bg)] text-[var(--fx-btn-tx)] px-4 py-2 text-xs font-medium"

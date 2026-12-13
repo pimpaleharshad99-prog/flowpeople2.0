@@ -4,7 +4,7 @@ import { Award, FolderGit2, LogOut, PlaySquare, Save, User } from 'lucide-react'
 import VaultSubNav from '../components/VaultSubNav';
 import StudentAuthModal from '../components/academy/StudentAuthModal';
 import { supabase } from '../lib/supabase';
-import { academyService } from '../services/academyService';
+import { academyService, toUserFriendlyError } from '../services/academyService';
 
 export default function VaultProfilePage() {
   const [user, setUser] = useState<any>(null);
@@ -48,7 +48,9 @@ export default function VaultProfilePage() {
         certificates: certs.filter((c) => c.status === 'active').length,
       });
     } catch (err: any) {
-      setMsg({ type: 'err', text: err?.message || 'Unable to load profile.' });
+      if (!/schema cache|PGRST|public\./i.test(err?.message || '')) {
+        setMsg({ type: 'err', text: toUserFriendlyError(err, 'Unable to load profile details right now.') });
+      }
     } finally {
       setLoading(false);
     }
@@ -76,7 +78,7 @@ export default function VaultProfilePage() {
       if (authErr) throw authErr;
       setMsg({ type: 'ok', text: 'Profile name updated.' });
     } catch (err: any) {
-      setMsg({ type: 'err', text: err?.message || 'Could not update profile.' });
+      setMsg({ type: 'err', text: toUserFriendlyError(err, 'Could not save your name right now. Please try again.') });
     } finally {
       setSaving(false);
     }
