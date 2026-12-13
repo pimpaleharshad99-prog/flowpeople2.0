@@ -104,45 +104,67 @@ export function getSupabaseTokenFromRequest(req) {
 }
 
 /**
- * Validate active Supabase Auth session and verify administrative permissions in profiles table
+ * Validate any active Supabase Auth user (student or admin) from Authorization header or cookie.
  */
-export async function validateSessionFromRequest(req) {
+export async function validateAuthenticatedUser(req) {
   const token = getSupabaseTokenFromRequest(req);
   if (!token) return null;
 
   try {
     const supabaseAdmin = getSupabaseAdmin();
-
-    // 1. Verify user token via Supabase Auth
     const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-    if (authError || !user) {
-      return null;
-    }
+    if (authError || !user) return null;
 
-    // 2. Verify admin role in public.profiles table
-    const { data: profile, error: profileError } = await supabaseAdmin
+    const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('*')
+      .select('id, full_name, email, role, is_active, created_at')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError || !profile) {
-      return null;
-    }
-
-    // Must be active and have superadmin or admin role
-    if (profile.is_active === false || !['superadmin', 'admin'].includes(profile.role)) {
+    if (profile && profile.is_active === false) {
       return null;
     }
 
     return {
       id: user.id,
-      email: user.email,
-      name: profile.full_name || user.user_metadata?.full_name || 'Administrator',
-      role: profile.role,
-      is_active: profile.is_active,
-      created_at: profile.created_at,
+      email: user.email || profile?.email || '',
+      name: profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Learner',
+      role: profile?.role || 'student',
+      is_active: profile?.is_active ?? true,
+      created_at: profile?.created_at || user.created_at,
     };
+  } catch (error) {
+    console.error('Auth user validation error:', error.message);
+    return null;
+  }
+}
+
+/**
+ * Validate active Supabase Auth session and verify administrative permissions in profiles or vault_profiles
+ */
+export async function validateSessionFromRequest(req) {
+  const user = await validateAuthenticatedUser(req);
+  if (!user) return null;
+
+  try {
+    if (['superadmin', 'admin'].includes(user.role) && user.is_active !== false) {
+      return user;
+    }
+    const supabaseAdmin = getSupabaseAdmin();
+    const { data: vaultProf } = await supabaseAdmin
+      .from('vault_profiles')
+      .select('id, full_name, role, is_active')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (vaultProf && vaultProf.is_active !== false && ['superadmin', 'admin'].includes(vaultProf.role)) {
+      return {
+        ...user,
+        name: vaultProf.full_name || user.name,
+        role: vaultProf.role,
+      };
+    }
+    return null;
   } catch (error) {
     console.error('Supabase session validation error:', error.message);
     return null;
