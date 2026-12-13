@@ -153,7 +153,9 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
     const oauthErr = url.searchParams.get('error');
-    const frontendUrl = (process.env.FRONTEND_URL || `${url.protocol}//${url.host}`).replace(/\/+$/, '');
+    const proto = req.headers['x-forwarded-proto'] || url.protocol.replace(':', '') || 'http';
+    const host = req.headers['x-forwarded-host'] || req.headers.host || url.host;
+    const frontendUrl = `${proto}://${host}`.replace(/\/+$/, '');
 
     if (oauthErr || !code || !state) {
       res.statusCode = 302;
