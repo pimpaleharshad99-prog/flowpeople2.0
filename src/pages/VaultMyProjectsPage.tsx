@@ -60,6 +60,8 @@ export default function VaultMyProjectsPage() {
         setCourses(crList);
         if (!selectedCourseId && crList.length > 0) setSelectedCourseId(crList[0].id);
       }
+    } catch (e: any) {
+      setMsg({ type: 'err', text: e?.message || 'Unable to load project submissions.' });
     } finally {
       setLoading(false);
     }

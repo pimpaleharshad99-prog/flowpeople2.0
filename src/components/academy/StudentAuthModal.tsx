@@ -61,7 +61,12 @@ export default function StudentAuthModal({ open, onClose, onSuccess }: Props) {
           <h3 className="text-lg font-semibold text-[var(--fx-tx)]">
             {mode === 'login' ? 'Sign in to Fluxora Vault' : 'Create Learner Account'}
           </h3>
-          <button type="button" onClick={onClose} className="p-1 text-[var(--fx-mu)] hover:text-[var(--fx-tx)]">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close sign-in modal"
+            className="p-1 text-[var(--fx-mu)] hover:text-[var(--fx-tx)]"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>

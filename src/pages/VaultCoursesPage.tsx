@@ -21,7 +21,7 @@ export default function VaultCoursesPage() {
     try {
       const [{ data: sess }, published, myEnr] = await Promise.all([
         supabase.auth.getSession(),
-        academyService.getPublishedCourses(),
+        academyService.getPublishedCourses().catch(() => [] as AcademyCourse[]),
         academyService.getMyEnrollments().catch(() => []),
       ]);
       setUserEmail(sess?.session?.user?.email || null);
@@ -37,6 +37,8 @@ export default function VaultCoursesPage() {
         for (const m of mods || []) counts[m.course_id] = (counts[m.course_id] || 0) + 1;
         setModuleCounts(counts);
       }
+    } catch {
+      setCourses([]);
     } finally {
       setLoading(false);
     }
@@ -106,7 +108,7 @@ export default function VaultCoursesPage() {
                 className="w-full rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:border-[#7c6cff]"
               />
             </div>
-            <div className="flex overflow-x-auto gap-2 pb-1">
+            <div className="flex overflow-x-auto gap-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {['All', 'Beginner', 'Intermediate', 'Advanced'].map((lvl) => (
                 <button
                   key={lvl}

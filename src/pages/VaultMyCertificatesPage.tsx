@@ -22,6 +22,8 @@ export default function VaultMyCertificatesPage() {
       if (authUser) {
         setCerts(await academyService.getMyCertificates());
       }
+    } catch (e: any) {
+      setErr(e?.message || 'Unable to load certificates.');
     } finally {
       setLoading(false);
     }

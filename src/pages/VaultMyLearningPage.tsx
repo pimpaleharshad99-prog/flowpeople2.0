@@ -99,6 +99,8 @@ export default function VaultMyLearningPage() {
           setActiveCourse(null);
         }
       }
+    } catch {
+      setEnrollments([]);
     } finally {
       setLoading(false);
     }

@@ -42,7 +42,7 @@ export default function VaultSubNav({ active, onSelectCategories }: Props) {
     }`;
 
   return (
-    <div className="flex overflow-x-auto max-w-full items-center gap-1 rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] p-1">
+    <div className="flex overflow-x-auto max-w-full items-center gap-1 rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {ITEMS.map(({ key, label, to, icon: Icon }) => (
         <Link key={key} to={to} className={itemClass(active === key)}>
           <Icon className="w-3.5 h-3.5 shrink-0" />
