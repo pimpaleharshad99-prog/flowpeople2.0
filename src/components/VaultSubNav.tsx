@@ -8,6 +8,7 @@ import {
   FolderKanban,
   GraduationCap,
   PlaySquare,
+  User,
 } from 'lucide-react';
 
 export type VaultTabKey =
@@ -17,7 +18,8 @@ export type VaultTabKey =
   | 'courses'
   | 'my-learning'
   | 'my-projects'
-  | 'my-certificates';
+  | 'my-certificates'
+  | 'profile';
 
 interface Props {
   active: VaultTabKey;
@@ -31,6 +33,7 @@ const ITEMS: { key: VaultTabKey; label: string; to: string; icon: React.Componen
   { key: 'my-learning', label: 'My Learning', to: '/vault/my-learning', icon: PlaySquare },
   { key: 'my-projects', label: 'My Projects', to: '/vault/my-projects', icon: FolderGit2 },
   { key: 'my-certificates', label: 'My Certificates', to: '/vault/my-certificates', icon: Award },
+  { key: 'profile', label: 'Profile', to: '/vault/profile', icon: User },
 ];
 
 export default function VaultSubNav({ active, onSelectCategories }: Props) {

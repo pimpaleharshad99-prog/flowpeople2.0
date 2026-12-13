@@ -31,6 +31,7 @@ import VaultCourseDetailPage from './pages/VaultCourseDetailPage';
 import VaultMyLearningPage from './pages/VaultMyLearningPage';
 import VaultMyProjectsPage from './pages/VaultMyProjectsPage';
 import VaultMyCertificatesPage from './pages/VaultMyCertificatesPage';
+import VaultProfilePage from './pages/VaultProfilePage';
 import VerifyCertificatePage from './pages/VerifyCertificatePage';
 
 function AppLayout() {
@@ -78,6 +79,7 @@ function AppLayout() {
           <Route path="/vault/my-learning/:slug" element={<VaultMyLearningPage />} />
           <Route path="/vault/my-projects" element={<VaultMyProjectsPage />} />
           <Route path="/vault/my-certificates" element={<VaultMyCertificatesPage />} />
+          <Route path="/vault/profile" element={<VaultProfilePage />} />
           <Route path="/verify/:verificationToken" element={<VerifyCertificatePage />} />
           <Route path="/vault/admin/login" element={<VaultAdminLoginPage />} />
           <Route path="/vault/admin" element={<VaultAdminPage />} />
