@@ -12,6 +12,7 @@ import {
   Users,
   Video,
 } from 'lucide-react';
+import { GradientWave } from '../components/ui/gradient-wave';
 
 const PAIN_MESSAGES = [
   { sender: 'Bride · Ananya', time: '11:42 PM', text: 'Sir, wedding photos kab milenge?' },
@@ -78,11 +79,12 @@ export default function FluxGetPage() {
   const currentMode = SHOOT_MODES[activeMode];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-32 pb-20 sm:pb-28">
+    <div className="relative min-h-screen overflow-x-hidden bg-[var(--fx-bg)] text-[var(--fx-tx)] pt-24 sm:pt-32 pb-20 sm:pb-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-20 sm:space-y-28">
         {/* Hero Section */}
-        <section className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6 min-w-0">
+        <section className="relative overflow-hidden rounded-3xl px-4 sm:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center py-8 sm:py-12">
+          <GradientWave className="opacity-85" />
+          <div className="relative z-10 lg:col-span-6 space-y-6 min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] px-3.5 py-1.5 text-xs font-medium text-[var(--fx-mu)]">
               <span className="h-2 w-2 rounded-full bg-[#4cc9f0]" />
               <span>FluxGet by Fluxora · Coming Soon</span>
@@ -125,7 +127,7 @@ export default function FluxGetPage() {
           </div>
 
           {/* Interactive QR & Scan. Get. Done. Preview */}
-          <div className="lg:col-span-6 min-w-0">
+          <div className="relative z-10 lg:col-span-6 min-w-0">
             <div className="rounded-3xl border border-[var(--fx-line)] bg-[var(--fx-s1)] p-5 sm:p-8 space-y-6 shadow-xl">
               <div className="flex items-center justify-between text-xs text-[var(--fx-mu)]">
                 <span className="font-semibold uppercase tracking-[0.16em] text-[#7c6cff]">

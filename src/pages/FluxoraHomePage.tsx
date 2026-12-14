@@ -4,8 +4,10 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, CheckCircle2, ExternalLink, HardDrive, MapPin, QrCode, ScanFace, Users, CalendarCheck, FileBarChart2, ShieldCheck, Camera } from 'lucide-react';
 import LightRays from '../components/LightRays';
+import { GradientWave } from '../components/ui/gradient-wave';
 import { CallingBotGraphic, WhatsAppBotGraphic } from '../components/FloatingBots';
 import { BrandEmblem } from '../components/BrandLogo';
+import LaptopRevealShowcase from '../components/LaptopRevealShowcase';
 import { leadService } from '../services/leadService';
 import './FluxoraHomePage.css';
 
@@ -270,13 +272,19 @@ export default function FluxoraHomePage() {
 
       // Cinematic Hero timeline
       if (root && card && ph && ring && cnt) {
-        gsap.from(['.cin-l1', '.cin-l2', '.cin-sub', '.cin-hero-cta'], {
-          y: 24,
+        gsap.from(['.cin-l1', '.cin-l2', '.cin-sub'], {
+          y: 20,
           opacity: 0,
-          duration: 0.75,
-          stagger: 0.08,
+          duration: 0.55,
+          stagger: 0.06,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
+        });
+        gsap.from('.cin-hero-cta', {
+          y: 14,
+          duration: 0.5,
+          ease: 'power3.out',
+          clearProps: 'transform',
         });
 
         gsap.set(card, { y: window.innerHeight + 200, autoAlpha: 1 });
@@ -523,6 +531,7 @@ export default function FluxoraHomePage() {
         id="top"
         aria-label="Fluxora introduction"
       >
+        <GradientWave />
         <LightRays
           raysOrigin="top-center"
           raysColor="#0457df"
@@ -1178,6 +1187,11 @@ export default function FluxoraHomePage() {
           </div>
         </div>
       </section>
+
+      {/* ================================================================= */}
+      {/* E1.5 INTERACTIVE LAPTOP SCROLL REVEAL                             */}
+      {/* ================================================================= */}
+      <LaptopRevealShowcase />
 
       {/* ================================================================= */}
       {/* E2. PRODUCT & TECHNOLOGY SHOWCASE                                 */}

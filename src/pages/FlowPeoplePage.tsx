@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { GradientWave } from '../components/ui/gradient-wave';
 import { FP_IMAGES } from '../assets/fpImages';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -454,9 +455,10 @@ export default function FlowPeoplePage() {
       <section
         id="top"
         style={{ borderBottomColor: 'var(--fx-line)' }}
-        className="border-b pt-28 pb-20 sm:pt-36 sm:pb-28"
+        className="relative overflow-hidden border-b pt-28 pb-20 sm:pt-36 sm:pb-28"
       >
-        <div className="mx-auto w-[min(1180px,92%)]">
+        <GradientWave className="opacity-85" />
+        <div className="relative z-10 mx-auto w-[min(1180px,92%)]">
           <div className="mx-auto max-w-3xl text-center">
             <p
               style={{ color: 'var(--fx-accent-tx)' }}
