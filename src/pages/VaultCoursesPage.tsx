@@ -108,7 +108,7 @@ export default function VaultCoursesPage() {
                 className="w-full rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:border-[#7c6cff]"
               />
             </div>
-            <div className="flex overflow-x-auto gap-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex flex-wrap gap-2">
               {['All', 'Beginner', 'Intermediate', 'Advanced'].map((lvl) => (
                 <button
                   key={lvl}

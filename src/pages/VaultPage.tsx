@@ -19,6 +19,7 @@ import {
 export default function VaultPage() {
   const location = useLocation();
   const categoriesRef = useRef<HTMLDivElement>(null);
+  const [highlightCats, setHighlightCats] = useState(false);
   const [categories, setCategories] = useState<VaultCategory[]>([]);
   const [resources, setResources] = useState<VaultResource[]>([]);
   const [lessons, setLessons] = useState<VaultLesson[]>([]);
@@ -86,7 +87,9 @@ export default function VaultPage() {
   );
 
   const scrollToCategories = () => {
-    categoriesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    categoriesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightCats(true);
+    window.setTimeout(() => setHighlightCats(false), 900);
   };
 
   const ResourceCard = ({ item }: { item: VaultResource }) => {
@@ -165,8 +168,14 @@ export default function VaultPage() {
         </section>
 
         {/* Categories Filter (Single scrollable row on mobile) */}
-        <section ref={categoriesRef} id="categories" className="space-y-2.5 scroll-mt-24">
-          <div className="flex overflow-x-auto sm:flex-wrap gap-2 pb-1">
+        <section
+          ref={categoriesRef}
+          id="categories"
+          className={`space-y-2.5 scroll-mt-24 rounded-2xl transition ${
+            highlightCats ? 'ring-2 ring-[#7c6cff]/60 p-2 -m-2' : ''
+          }`}
+        >
+          <div className="flex overflow-x-auto sm:flex-wrap gap-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -37,6 +37,12 @@ const ITEMS: { key: VaultTabKey; label: string; to: string; icon: React.Componen
 ];
 
 export default function VaultSubNav({ active, onSelectCategories }: Props) {
+  const activeRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+  }, [active]);
+
   const itemClass = (isActive: boolean) =>
     `shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
       isActive
@@ -46,12 +52,20 @@ export default function VaultSubNav({ active, onSelectCategories }: Props) {
 
   return (
     <div className="flex overflow-x-auto max-w-full items-center gap-1 rounded-full border border-[var(--fx-line)] bg-[var(--fx-s1)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {ITEMS.map(({ key, label, to, icon: Icon }) => (
-        <Link key={key} to={to} className={itemClass(active === key)}>
-          <Icon className="w-3.5 h-3.5 shrink-0" />
-          <span className="whitespace-nowrap">{label}</span>
-        </Link>
-      ))}
+      {ITEMS.map(({ key, label, to, icon: Icon }) => {
+        const isAct = active === key;
+        return (
+          <Link
+            key={key}
+            ref={isAct ? (activeRef as React.RefObject<HTMLAnchorElement>) : undefined}
+            to={to}
+            className={itemClass(isAct)}
+          >
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            <span className="whitespace-nowrap">{label}</span>
+          </Link>
+        );
+      })}
       {onSelectCategories ? (
         <button
           type="button"
