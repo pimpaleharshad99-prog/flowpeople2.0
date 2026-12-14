@@ -58,7 +58,56 @@ export function verifyWebhookSignature(rawBody, signature, secret) {
   return timingSafeHexCompare(expected, signature);
 }
 
-export async function createCourseOrder({ user, courseId }) {
+export async function evaluateCouponForCourse({ supabase, couponCode, courseId, basePaise }) {
+  const normalized = String(couponCode || '').trim().toUpperCase();
+  if (!normalized) {
+    return { valid: false, error: 'Please enter a coupon code.' };
+  }
+
+  const { data: coupon, error } = await supabase
+    .from('academy_coupons')
+    .select('*')
+    .eq('code', normalized)
+    .maybeSingle();
+
+  if (error || !coupon) {
+    return { valid: false, error: 'Coupon code not found.' };
+  }
+  if (!coupon.is_active) {
+    return { valid: false, error: 'This coupon code is no longer active.' };
+  }
+  if (coupon.expires_at && new Date(coupon.expires_at).getTime() <= Date.now()) {
+    return { valid: false, error: 'This coupon code has expired.' };
+  }
+  if (coupon.max_uses !== null && Number(coupon.used_count) >= Number(coupon.max_uses)) {
+    return { valid: false, error: 'This coupon code has reached its usage limit.' };
+  }
+  if (coupon.course_id && coupon.course_id !== courseId) {
+    return { valid: false, error: 'This coupon code is not valid for this course.' };
+  }
+
+  let discountPaise = 0;
+  if (coupon.discount_type === 'percent') {
+    const pct = Math.max(1, Math.min(100, Number(coupon.discount_value)));
+    discountPaise = Math.round((basePaise * pct) / 100);
+  } else {
+    discountPaise = Math.min(basePaise, Math.round(Number(coupon.discount_value) * 100));
+  }
+
+  const finalPaise = Math.max(0, basePaise - discountPaise);
+  return {
+    valid: true,
+    coupon,
+    code: coupon.code,
+    discountType: coupon.discount_type,
+    discountValue: Number(coupon.discount_value),
+    basePaise,
+    discountPaise,
+    finalPaise,
+  };
+}
+
+export async function createCourseOrder({ user, courseId, couponCode = '' }) {
   const supabase = getSupabaseAdmin();
   const { data: course, error: courseErr } = await supabase
     .from('academy_courses')
@@ -73,8 +122,8 @@ export async function createCourseOrder({ user, courseId }) {
     return { statusCode: 400, body: { error: 'Course is not available for purchase.' } };
   }
 
-  const amountPaise = Number(course.price_paise || Math.round(Number(course.price_inr) * 100));
-  if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
+  const basePaise = Number(course.price_paise || Math.round(Number(course.price_inr) * 100));
+  if (!Number.isInteger(basePaise) || basePaise <= 0) {
     return { statusCode: 400, body: { error: 'Invalid course price configured.' } };
   }
 
@@ -89,9 +138,96 @@ export async function createCourseOrder({ user, courseId }) {
     return { statusCode: 409, body: { error: 'You are already enrolled in this course.' } };
   }
 
+  let amountPaise = basePaise;
+  let appliedCouponCode = '';
+  let discountPaise = 0;
+
+  if (String(couponCode || '').trim()) {
+    const evalRes = await evaluateCouponForCourse({
+      supabase,
+      couponCode,
+      courseId: course.id,
+      basePaise,
+    });
+    if (!evalRes.valid) {
+      return { statusCode: 400, body: { error: evalRes.error } };
+    }
+    amountPaise = evalRes.finalPaise;
+    appliedCouponCode = evalRes.code;
+    discountPaise = evalRes.discountPaise;
+  }
+
+  const internalOrderRef = `FXA_${Date.now()}_${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+  // 100% coupon unlock (Razorpay does not accept zero-amount checkout orders)
+  if (amountPaise === 0 && appliedCouponCode) {
+    const nowIso = new Date().toISOString();
+    const { data: savedOrder, error: orderErr } = await supabase
+      .from('academy_orders')
+      .insert([
+        {
+          user_id: user.id,
+          course_id: course.id,
+          internal_order_ref: internalOrderRef,
+          amount_paise: 0,
+          discount_paise: discountPaise,
+          coupon_code: appliedCouponCode,
+          currency: 'INR',
+          status: 'paid',
+          paid_at: nowIso,
+          metadata: { course_title: course.title, student_email: user.email, free_coupon: true },
+        },
+      ])
+      .select()
+      .single();
+
+    if (orderErr || !savedOrder) {
+      return { statusCode: 500, body: { error: 'Could not redeem coupon right now.' } };
+    }
+
+    await supabase.from('academy_enrollments').upsert(
+      {
+        user_id: user.id,
+        course_id: course.id,
+        order_id: savedOrder.id,
+        status: 'active',
+        revoked_reason: '',
+        revoked_at: null,
+        revoked_by: null,
+        unlocked_at: nowIso,
+        updated_at: nowIso,
+      },
+      { onConflict: 'user_id,course_id' }
+    );
+    await supabase.rpc('increment_academy_coupon_usage', { p_code: appliedCouponCode });
+    await supabase.from('academy_audit_logs').insert([
+      {
+        actor_id: user.id,
+        action: 'coupon_free_unlock',
+        entity_type: 'academy_order',
+        entity_id: savedOrder.id,
+        details: { coupon_code: appliedCouponCode, course_id: course.id },
+      },
+    ]);
+    await notifyEnrollmentUnlocked(savedOrder, user.email).catch(() => {});
+
+    return {
+      statusCode: 200,
+      body: {
+        freeUnlock: true,
+        enrolled: true,
+        orderId: savedOrder.id,
+        courseId: course.id,
+        courseTitle: course.title,
+        couponCode: appliedCouponCode,
+        discountPaise,
+        amount: 0,
+      },
+    };
+  }
+
   const { keyId } = getRazorpayConfig();
   const razorpay = getRazorpayClient();
-  const internalOrderRef = `FXA_${Date.now()}_${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
   const rpOrder = await razorpay.orders.create({
     amount: amountPaise,
@@ -101,6 +237,7 @@ export async function createCourseOrder({ user, courseId }) {
       internal_order_ref: internalOrderRef,
       course_id: course.id,
       user_id: user.id,
+      coupon_code: appliedCouponCode || undefined,
     },
   });
 
@@ -113,6 +250,8 @@ export async function createCourseOrder({ user, courseId }) {
         internal_order_ref: internalOrderRef,
         razorpay_order_id: rpOrder.id,
         amount_paise: amountPaise,
+        discount_paise: discountPaise,
+        coupon_code: appliedCouponCode,
         currency: 'INR',
         status: 'pending',
         metadata: { course_title: course.title, student_email: user.email },
@@ -132,7 +271,13 @@ export async function createCourseOrder({ user, courseId }) {
       action: 'razorpay_order_created',
       entity_type: 'academy_order',
       entity_id: savedOrder.id,
-      details: { razorpay_order_id: rpOrder.id, amount_paise: amountPaise, course_id: course.id },
+      details: {
+        razorpay_order_id: rpOrder.id,
+        amount_paise: amountPaise,
+        discount_paise: discountPaise,
+        coupon_code: appliedCouponCode || null,
+        course_id: course.id,
+      },
     },
   ]);
 
@@ -144,6 +289,8 @@ export async function createCourseOrder({ user, courseId }) {
       razorpayOrderId: rpOrder.id,
       razorpayKeyId: keyId,
       amount: amountPaise,
+      discountPaise,
+      couponCode: appliedCouponCode,
       currency: 'INR',
       courseTitle: course.title,
       student: { name: user.name, email: user.email },
@@ -214,6 +361,7 @@ export async function verifyAndUnlockCourse({
     };
   }
 
+  const wasAlreadyPaid = order.status === 'paid';
   const { data: enrollmentId, error: unlockErr } = await supabase.rpc(
     'confirm_academy_payment_and_unlock',
     {
@@ -227,6 +375,10 @@ export async function verifyAndUnlockCourse({
   if (unlockErr) {
     console.error('Atomic enrollment unlock error:', unlockErr.message);
     return { statusCode: 500, body: { error: 'Payment captured, enrollment confirmation failed.' } };
+  }
+
+  if (!wasAlreadyPaid && order.coupon_code) {
+    await supabase.rpc('increment_academy_coupon_usage', { p_code: order.coupon_code });
   }
 
   await notifyEnrollmentUnlocked(order, user.email).catch(() => {});
@@ -320,12 +472,16 @@ export async function processRazorpayWebhook({ rawBody, signature, eventIdHeader
     if (paidAmount !== Number(order.amount_paise) || currency !== order.currency) {
       return { statusCode: 400, body: { error: 'Webhook amount/currency mismatch.' } };
     }
+    const wasAlreadyPaid = order.status === 'paid';
     await supabase.rpc('confirm_academy_payment_and_unlock', {
       p_order_id: order.id,
       p_razorpay_payment_id: razorpayPaymentId || '',
       p_razorpay_signature: '',
       p_paid_at: new Date().toISOString(),
     });
+    if (!wasAlreadyPaid && order.coupon_code) {
+      await supabase.rpc('increment_academy_coupon_usage', { p_code: order.coupon_code });
+    }
     const studentEmail = order.metadata?.student_email;
     if (studentEmail) await notifyEnrollmentUnlocked(order, studentEmail).catch(() => {});
   } else if (eventType === 'payment.failed' && order.status !== 'paid') {

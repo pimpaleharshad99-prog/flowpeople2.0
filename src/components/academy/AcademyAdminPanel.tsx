@@ -10,11 +10,16 @@ import {
   FolderOpen,
   GripVertical,
   HardDrive,
+  PauseCircle,
+  PlayCircle,
   Plus,
   RefreshCw,
+  Search,
   ShieldAlert,
+  Tag,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   AcademyCertificate,
@@ -37,6 +42,7 @@ export type AcademyAdminTab =
   | 'academy_overview'
   | 'academy_courses'
   | 'academy_students'
+  | 'academy_coupons'
   | 'academy_payments'
   | 'academy_reviews'
   | 'academy_certificates'
@@ -73,6 +79,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
     certificates: AcademyCertificate[];
     refunds: any[];
     students: { id: string; full_name: string; email: string; role?: string; is_active?: boolean; created_at?: string }[];
+    coupons: any[];
   }>({
     courses: [],
     enrollments: [],
@@ -81,6 +88,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
     certificates: [],
     refunds: [],
     students: [],
+    coupons: [],
   });
 
   const [driveStatus, setDriveStatus] = useState<{
@@ -119,6 +127,37 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
 
   // Review feedback drafts
   const [reviewFeedback, setReviewFeedback] = useState<Record<string, string>>({});
+
+  // Students filter & quick course activation
+  const [studentSearch, setStudentSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'superadmin'>('all');
+  const [quickUserId, setQuickUserId] = useState('');
+  const [quickCourseId, setQuickCourseId] = useState('');
+
+  // Coupons form
+  const [couponForm, setCouponForm] = useState({
+    code: '',
+    discount_type: 'percent' as 'percent' | 'fixed',
+    discount_value: 20,
+    course_id: '',
+    max_uses: '',
+    expires_at: '',
+  });
+  const [savingCoupon, setSavingCoupon] = useState(false);
+
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    return overview.students.filter((st) => {
+      const stRole = st.role || 'student';
+      if (roleFilter === 'student' && stRole !== 'student') return false;
+      if (roleFilter === 'superadmin' && !['admin', 'superadmin'].includes(stRole)) return false;
+      if (!q) return true;
+      return (
+        (st.full_name || '').toLowerCase().includes(q) ||
+        (st.email || '').toLowerCase().includes(q)
+      );
+    });
+  }, [overview.students, studentSearch, roleFilter]);
 
   const studentMap = useMemo(
     () => new Map(overview.students.map((s) => [s.id, s])),
@@ -417,14 +456,14 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-2xl font-semibold">Academy Overview</h2>
-              <p className="text-sm text-[#9ca3af]">
+              <p className="text-sm text-slate-500">
                 Courses, Razorpay revenue, student enrollments, reviews, and certificates.
               </p>
             </div>
             <button
               type="button"
               onClick={loadOverview}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#12141a] px-3.5 py-2 text-xs hover:bg-white/5"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white shadow-xs px-3.5 py-2 text-xs hover:bg-slate-100"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Refresh
             </button>
@@ -438,28 +477,28 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               { label: 'Pending Reviews', value: metrics.pendingReviews },
               { label: 'Active Certificates', value: metrics.certificates },
             ].map((m) => (
-              <div key={m.label} className="rounded-xl border border-white/10 bg-[#12141a] p-4">
-                <p className="text-xs text-[#9ca3af]">{m.label}</p>
+              <div key={m.label} className="rounded-xl border border-slate-200 bg-white shadow-xs p-4">
+                <p className="text-xs text-slate-500">{m.label}</p>
                 <p className="text-xl font-semibold mt-1">{loading ? '—' : m.value}</p>
               </div>
             ))}
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-[#12141a] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <HardDrive className="w-5 h-5 text-[#7c6cff]" />
+              <HardDrive className="w-5 h-5 text-[#4F46E5]" />
               <div>
                 <p className="text-sm font-medium">
                   Google Drive Storage: {driveStatus.connection?.status === 'connected' ? 'Connected' : 'Not Connected'}
                 </p>
-                <p className="text-xs text-[#9ca3af]">
+                <p className="text-xs text-slate-500">
                   {driveStatus.connection?.connected_email || 'Connect Google Drive OAuth in Drive Settings to upload course videos & PDFs.'}
                 </p>
               </div>
             </div>
             <Link
               to="/vault/courses"
-              className="inline-flex items-center gap-1.5 text-xs text-[#7c6cff] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs text-[#4F46E5] hover:underline"
             >
               View Public Course Catalog <ExternalLink className="w-3.5 h-3.5" />
             </Link>
@@ -473,7 +512,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
           <h2 className="text-2xl font-semibold">Course &amp; Curriculum Builder</h2>
 
           {/* Create / Edit Course */}
-          <form onSubmit={handleSaveCourse} className="rounded-xl border border-white/10 bg-[#12141a] p-5 space-y-4">
+          <form onSubmit={handleSaveCourse} className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">
                 {courseForm.id ? 'Edit Course' : 'Create New Course'}
@@ -482,7 +521,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                 <button
                   type="button"
                   onClick={() => setCourseForm(EMPTY_COURSE)}
-                  className="text-xs text-[#9ca3af] underline"
+                  className="text-xs text-slate-500 underline"
                 >
                   Cancel Edit
                 </button>
@@ -495,13 +534,13 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                 value={courseForm.title}
                 onChange={(e) => setCourseForm((p) => ({ ...p, title: e.target.value }))}
                 placeholder="Course Title *"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <input
                 value={courseForm.slug}
                 onChange={(e) => setCourseForm((p) => ({ ...p, slug: e.target.value }))}
                 placeholder="Slug (auto if blank)"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <input
                 type="number"
@@ -509,7 +548,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                 value={courseForm.price_inr}
                 onChange={(e) => setCourseForm((p) => ({ ...p, price_inr: Number(e.target.value) }))}
                 placeholder="Price (INR)"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
             </div>
 
@@ -518,14 +557,14 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               value={courseForm.description}
               onChange={(e) => setCourseForm((p) => ({ ...p, description: e.target.value }))}
               placeholder="Course description..."
-              className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
             />
 
             <div className="grid sm:grid-cols-4 gap-3">
               <select
                 value={courseForm.difficulty}
                 onChange={(e) => setCourseForm((p) => ({ ...p, difficulty: e.target.value as CourseDifficulty }))}
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               >
                 <option value="Beginner">Beginner</option>
                 <option value="Intermediate">Intermediate</option>
@@ -535,12 +574,12 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                 value={courseForm.estimated_duration}
                 onChange={(e) => setCourseForm((p) => ({ ...p, estimated_duration: e.target.value }))}
                 placeholder="Duration (e.g., 6 Weeks)"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <select
                 value={courseForm.status}
                 onChange={(e) => setCourseForm((p) => ({ ...p, status: e.target.value as CourseStatus }))}
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
@@ -562,41 +601,41 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                 value={courseForm.thumbnail_url}
                 onChange={(e) => setCourseForm((p) => ({ ...p, thumbnail_url: e.target.value }))}
                 placeholder="Cover Thumbnail URL"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <textarea
                 rows={2}
                 value={courseForm.learning_objectives}
                 onChange={(e) => setCourseForm((p) => ({ ...p, learning_objectives: e.target.value }))}
                 placeholder="Learning objectives (one per line)"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-xs"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
               />
               <textarea
                 rows={2}
                 value={courseForm.requirements}
                 onChange={(e) => setCourseForm((p) => ({ ...p, requirements: e.target.value }))}
                 placeholder="Requirements (one per line)"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-xs"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
               />
             </div>
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#7c6cff] px-4 py-2 text-sm font-medium text-white"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-sm font-medium text-white"
             >
               <Plus className="w-4 h-4" /> {courseForm.id ? 'Update Course' : 'Save Course'}
             </button>
           </form>
 
           {/* Course List */}
-          <div className="rounded-xl border border-white/10 bg-[#12141a] divide-y divide-white/10">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-200">
             {overview.courses.map((c) => (
               <div key={c.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-medium text-sm">
                     {c.title} · ₹{Number(c.price_inr).toLocaleString('en-IN')}
                   </p>
-                  <p className="text-xs text-[#9ca3af]">
+                  <p className="text-xs text-slate-500">
                     /{c.slug} · {c.difficulty} · {c.status}
                   </p>
                 </div>
@@ -606,8 +645,8 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     onClick={() => setSelectedCourseId(c.id)}
                     className={`px-3 py-1 rounded border ${
                       selectedCourseId === c.id
-                        ? 'border-[#7c6cff] bg-[#7c6cff]/20 text-white'
-                        : 'border-white/15 text-[#9ca3af]'
+                        ? 'border-[#4F46E5] bg-indigo-50 text-[#4F46E5] border-[#4F46E5]'
+                        : 'border-slate-300 text-slate-500'
                     }`}
                   >
                     Manage Curriculum
@@ -630,7 +669,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         certificate_enabled: c.certificate_enabled,
                       })
                     }
-                    className="px-2.5 py-1 text-[#7c6cff]"
+                    className="px-2.5 py-1 text-[#4F46E5]"
                   >
                     Edit
                   </button>
@@ -643,7 +682,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                       );
                       await loadOverview();
                     }}
-                    className="px-2.5 py-1 border border-white/15 rounded"
+                    className="px-2.5 py-1 border border-slate-300 rounded"
                   >
                     {c.status === 'published' ? 'Unpublish' : 'Publish'}
                   </button>
@@ -654,7 +693,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                       await academyService.deleteCourse(c.id);
                       await loadOverview();
                     }}
-                    className="px-2 py-1 text-red-400"
+                    className="px-2 py-1 text-rose-600"
                   >
                     Delete
                   </button>
@@ -662,19 +701,19 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               </div>
             ))}
             {overview.courses.length === 0 && (
-              <p className="p-6 text-sm text-[#9ca3af]">No courses created yet.</p>
+              <p className="p-6 text-sm text-slate-500">No courses created yet.</p>
             )}
           </div>
 
           {/* Module, Lesson & Resource Builder for Selected Course */}
           {selectedCourseId && courseMap.has(selectedCourseId) && (
-            <div className="space-y-6 rounded-xl border border-white/10 bg-[#12141a] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div className="space-y-6 rounded-xl border border-slate-200 bg-white shadow-xs p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <h3 className="text-lg font-semibold">
                   Curriculum: {courseMap.get(selectedCourseId)?.title}
                 </h3>
                 {uploadPct !== null && (
-                  <span className="text-xs font-medium text-[#4cc9f0]">
+                  <span className="text-xs font-medium text-indigo-600">
                     Uploading to Google Drive... {uploadPct}%
                   </span>
                 )}
@@ -686,9 +725,9 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                   value={modTitle}
                   onChange={(e) => setModTitle(e.target.value)}
                   placeholder="New module title (e.g., Module 1: Architecture)"
-                  className="flex-1 min-w-[220px] rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="flex-1 min-w-[220px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 />
-                <button type="submit" className="rounded-lg bg-[#7c6cff] px-4 py-2 text-sm text-white">
+                <button type="submit" className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-sm text-white">
                   Add Module
                 </button>
               </form>
@@ -715,11 +754,11 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         handleReorderModules(copy);
                         setDragModuleId(null);
                       }}
-                      className="rounded-xl border border-white/10 bg-[#08090a] p-4 space-y-3"
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 font-medium text-sm">
-                          <GripVertical className="w-4 h-4 text-[#6b7280] cursor-grab" />
+                          <GripVertical className="w-4 h-4 text-slate-400 cursor-grab" />
                           <span>{m.title}</span>
                         </div>
                         <button
@@ -729,7 +768,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                             await academyService.deleteModule(m.id);
                             await loadCurriculum(selectedCourseId);
                           }}
-                          className="text-xs text-red-400"
+                          className="text-xs text-rose-600"
                         >
                           Delete Module
                         </button>
@@ -741,27 +780,27 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                           return (
                             <div
                               key={l.id}
-                              className="rounded-lg border border-white/10 bg-[#12141a] p-3 space-y-2"
+                              className="rounded-lg border border-slate-200 bg-white shadow-xs p-3 space-y-2"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                   <p className="text-sm font-medium">
                                     {idx + 1}. {l.title}{' '}
-                                    <span className="text-xs text-[#9ca3af]">
+                                    <span className="text-xs text-slate-500">
                                       ({formatDuration(l.video_duration_seconds)}) ·{' '}
                                       {l.is_compulsory ? 'Required' : 'Optional'}
                                       {l.is_preview ? ' · Free Preview' : ''}
                                     </span>
                                   </p>
-                                  <p className="text-[11px] text-[#6b7280]">
+                                  <p className="text-[11px] text-slate-400">
                                     Drive Video ID: {l.drive_file_id || 'Not uploaded'}
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-1.5 text-xs">
-                                  <button type="button" onClick={() => handleMoveLesson(l, -1)} className="p-1 border border-white/10 rounded">
+                                  <button type="button" onClick={() => handleMoveLesson(l, -1)} className="p-1 border border-slate-200 rounded">
                                     <ArrowUp className="w-3.5 h-3.5" />
                                   </button>
-                                  <button type="button" onClick={() => handleMoveLesson(l, 1)} className="p-1 border border-white/10 rounded">
+                                  <button type="button" onClick={() => handleMoveLesson(l, 1)} className="p-1 border border-slate-200 rounded">
                                     <ArrowDown className="w-3.5 h-3.5" />
                                   </button>
                                   <button
@@ -778,7 +817,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                                         is_preview: l.is_preview,
                                       })
                                     }
-                                    className="px-2 py-1 text-[#7c6cff]"
+                                    className="px-2 py-1 text-[#4F46E5]"
                                   >
                                     Edit
                                   </button>
@@ -788,7 +827,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                                       await academyService.deleteLesson(l.id);
                                       await loadCurriculum(selectedCourseId);
                                     }}
-                                    className="px-2 py-1 text-red-400"
+                                    className="px-2 py-1 text-rose-600"
                                   >
                                     Delete
                                   </button>
@@ -796,9 +835,9 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                               </div>
 
                               {lResources.length > 0 && (
-                                <div className="space-y-1 border-t border-white/10 pt-2">
+                                <div className="space-y-1 border-t border-slate-200 pt-2">
                                   {lResources.map((r) => (
-                                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9ca3af]">
+                                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                                       <span>
                                         [{r.resource_type}] {r.title}
                                       </span>
@@ -810,7 +849,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                                             await loadCurriculum(selectedCourseId);
                                             onFlash('ok', 'Resource link removed from course (Drive file kept).');
                                           }}
-                                          className="text-amber-300 hover:underline"
+                                          className="text-amber-700 hover:underline"
                                         >
                                           Remove from course
                                         </button>
@@ -824,7 +863,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                                               await loadCurriculum(selectedCourseId);
                                               onFlash('ok', 'Deleted from Google Drive.');
                                             }}
-                                            className="text-red-400 hover:underline"
+                                            className="text-rose-600 hover:underline"
                                           >
                                             Delete from Drive
                                           </button>
@@ -844,7 +883,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               </div>
 
               {/* Add / Edit Lesson Form */}
-              <form onSubmit={handleSaveLesson} className="rounded-xl border border-white/10 bg-[#08090a] p-4 space-y-3">
+              <form onSubmit={handleSaveLesson} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                 <h4 className="text-sm font-semibold">
                   {lessonForm.id ? 'Edit Lesson' : 'Add Lesson'}
                 </h4>
@@ -853,7 +892,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     required
                     value={lessonForm.module_id}
                     onChange={(e) => setLessonForm((p) => ({ ...p, module_id: e.target.value }))}
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
                   >
                     <option value="">Select Module *</option>
                     {modules.map((m) => (
@@ -865,7 +904,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     value={lessonForm.title}
                     onChange={(e) => setLessonForm((p) => ({ ...p, title: e.target.value }))}
                     placeholder="Lesson Title *"
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
                   />
                   <input
                     type="number"
@@ -873,24 +912,24 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     value={lessonForm.video_duration_seconds}
                     onChange={(e) => setLessonForm((p) => ({ ...p, video_duration_seconds: Number(e.target.value) }))}
                     placeholder="Duration (seconds)"
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
                   />
                 </div>
                 <input
                   value={lessonForm.description}
                   onChange={(e) => setLessonForm((p) => ({ ...p, description: e.target.value }))}
                   placeholder="Lesson summary"
-                  className="w-full rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
                 />
                 <div className="grid sm:grid-cols-2 gap-3 items-center">
                   <input
                     value={lessonForm.drive_file_id}
                     onChange={(e) => setLessonForm((p) => ({ ...p, drive_file_id: e.target.value }))}
                     placeholder="Google Drive Video File ID (or upload below)"
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
                   />
-                  <label className="inline-flex items-center gap-2 text-xs cursor-pointer rounded-lg border border-white/15 px-3 py-2 hover:bg-white/5">
-                    <Upload className="w-4 h-4 text-[#7c6cff]" />
+                  <label className="inline-flex items-center gap-2 text-xs cursor-pointer rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                    <Upload className="w-4 h-4 text-[#4F46E5]" />
                     <span>Upload Video to Drive (Resumable)</span>
                     <input
                       type="file"
@@ -918,19 +957,19 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     Free preview lesson
                   </label>
                 </div>
-                <button type="submit" className="rounded-lg bg-[#7c6cff] px-4 py-2 text-xs font-medium text-white">
+                <button type="submit" className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-xs font-medium text-white">
                   {lessonForm.id ? 'Update Lesson' : 'Save Lesson'}
                 </button>
               </form>
 
               {/* Attach Learning Resource */}
-              <div className="rounded-xl border border-white/10 bg-[#08090a] p-4 space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                 <h4 className="text-sm font-semibold">Attach Lesson Resource (Drive or Link)</h4>
                 <div className="grid sm:grid-cols-4 gap-2">
                   <select
                     value={resForm.lesson_id}
                     onChange={(e) => setResForm((p) => ({ ...p, lesson_id: e.target.value }))}
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-xs"
                   >
                     <option value="">Select Lesson *</option>
                     {lessons.map((l) => (
@@ -941,12 +980,12 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     value={resForm.title}
                     onChange={(e) => setResForm((p) => ({ ...p, title: e.target.value }))}
                     placeholder="Resource Title"
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-xs"
                   />
                   <select
                     value={resForm.resource_type}
                     onChange={(e) => setResForm((p) => ({ ...p, resource_type: e.target.value as AcademyResourceType }))}
-                    className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-xs"
                   >
                     <option value="pdf">PDF</option>
                     <option value="prompt">Prompt Pack</option>
@@ -970,12 +1009,12 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         await loadCurriculum(selectedCourseId);
                         onFlash('ok', 'External link attached.');
                       }}
-                      className="rounded-lg bg-[#7c6cff] px-3 py-2 text-xs text-white"
+                      className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-3 py-2 text-xs text-white"
                     >
                       Attach Link
                     </button>
                   ) : (
-                    <label className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#7c6cff] px-3 py-2 text-xs text-white cursor-pointer">
+                    <label className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-3 py-2 text-xs text-white cursor-pointer">
                       <Upload className="w-3.5 h-3.5" /> Upload File
                       <input
                         type="file"
@@ -990,7 +1029,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     value={resForm.external_url}
                     onChange={(e) => setResForm((p) => ({ ...p, external_url: e.target.value }))}
                     placeholder="https://..."
-                    className="w-full rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-xs"
+                    className="w-full rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-xs"
                   />
                 )}
               </div>
@@ -1003,49 +1042,212 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
       {activeTab === 'academy_students' && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-semibold">Students &amp; Enrollments</h2>
+            <div>
+              <h2 className="text-2xl font-bold text-[#0F172A]">Students &amp; Course Access</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Activate or deactivate courses, remove enrollments, or manage student and admin accounts.
+              </p>
+            </div>
             <button
               type="button"
               onClick={loadOverview}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#12141a] px-3 py-1.5 text-xs hover:bg-white/5"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-1.5 text-xs font-medium hover:bg-slate-50 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Refresh
             </button>
           </div>
 
-          {/* Registered Learners & Admins */}
-          <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
-            <div className="px-4 py-3 border-b border-white/10 text-xs font-semibold uppercase tracking-wider text-[#9ca3af]">
-              Users &amp; Learners ({overview.students.length} total • {overview.students.filter((s) => s.role === 'student' || !s.role).length} students)
+          {/* Quick Course Activation Bar */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Quick Course Activation
+            </p>
+            <div className="grid sm:grid-cols-12 gap-2.5 items-center">
+              <select
+                value={quickUserId}
+                onChange={(e) => setQuickUserId(e.target.value)}
+                className="sm:col-span-5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A] focus:border-[#4F46E5] outline-none"
+              >
+                <option value="">Select user / learner...</option>
+                {overview.students.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.full_name || 'Learner'} ({st.email})
+                  </option>
+                ))}
+              </select>
+              <select
+                value={quickCourseId}
+                onChange={(e) => setQuickCourseId(e.target.value)}
+                className="sm:col-span-5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A] focus:border-[#4F46E5] outline-none"
+              >
+                <option value="">Select course to activate...</option>
+                {overview.courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title} (₹{Number(c.price_inr).toLocaleString('en-IN')})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!quickUserId || !quickCourseId) {
+                    onFlash('err', 'Select both a user and a course first.');
+                    return;
+                  }
+                  try {
+                    await academyService.grantEnrollment(quickUserId, quickCourseId);
+                    await loadOverview();
+                    const u = studentMap.get(quickUserId);
+                    const cr = courseMap.get(quickCourseId);
+                    onFlash('ok', `Activated "${cr?.title || 'course'}" for ${u?.email || 'user'}.`);
+                    setQuickCourseId('');
+                  } catch (err: any) {
+                    onFlash('err', err.message);
+                  }
+                }}
+                className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] px-3 py-2 text-xs font-semibold text-white cursor-pointer transition"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Activate
+              </button>
             </div>
-            <table className="w-full min-w-[740px] text-sm text-left">
-              <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
+          </div>
+
+          {/* Search & Filter */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={studentSearch}
+                onChange={(e) => setStudentSearch(e.target.value)}
+                placeholder="Search by name or email..."
+                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-[#0F172A] focus:border-[#4F46E5] outline-none"
+              />
+            </div>
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 text-xs">
+              {(['all', 'student', 'superadmin'] as const).map((rf) => (
+                <button
+                  key={rf}
+                  type="button"
+                  onClick={() => setRoleFilter(rf)}
+                  className={`rounded-md px-3 py-1 font-medium capitalize cursor-pointer transition ${
+                    roleFilter === rf
+                      ? 'bg-[#4F46E5] text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {rf === 'all' ? 'All Users' : rf === 'student' ? 'Students' : 'Admins'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Registered Learners & Admins */}
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Users &amp; Course Access ({filteredStudents.length} shown •{' '}
+              {overview.students.filter((s) => s.role === 'student' || !s.role).length} students)
+            </div>
+            <table className="w-full min-w-[820px] text-sm text-left">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">User</th>
                   <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Enrollments</th>
+                  <th className="px-4 py-3">Courses (Activate / Deactivate / Delete)</th>
                   <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 text-right">Account</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
-                {overview.students.map((st) => {
-                  const enrCount = overview.enrollments.filter(
-                    (e) => e.user_id === st.id && e.status === 'active'
-                  ).length;
+              <tbody className="divide-y divide-slate-200">
+                {filteredStudents.map((st) => {
+                  const userEnrs = overview.enrollments.filter((e) => e.user_id === st.id);
+                  const roleLabel = st.role || 'student';
                   return (
-                    <tr key={st.id}>
-                      <td className="px-4 py-3">
-                        <p className="font-medium">{st.full_name || 'Learner'}</p>
-                        <p className="text-xs text-[#9ca3af]">{st.email}</p>
+                    <tr key={st.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3 align-top">
+                        <p className="font-semibold text-[#0F172A]">{st.full_name || 'Learner'}</p>
+                        <p className="text-xs text-slate-500">{st.email}</p>
                       </td>
-                      <td className="px-4 py-3 text-xs">{st.role || 'student'}</td>
-                      <td className="px-4 py-3 text-xs">{enrCount} active</td>
-                      <td className="px-4 py-3 text-xs text-[#9ca3af]">
-                        {st.created_at ? new Date(st.created_at).toLocaleDateString() : '—'}
+                      <td className="px-4 py-3 align-top">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            roleLabel === 'student'
+                              ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                              : 'bg-indigo-50 text-[#4F46E5] border border-indigo-200'
+                          }`}
+                        >
+                          {roleLabel}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
+                      <td className="px-4 py-3 align-top">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {userEnrs.map((enr) => {
+                            const cr = courseMap.get(enr.course_id);
+                            const isActive = enr.status === 'active';
+                            return (
+                              <div
+                                key={enr.id}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs ${
+                                  isActive
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                                }`}
+                              >
+                                <span className="font-medium max-w-[160px] truncate">
+                                  {cr?.title || 'Course'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await academyService.toggleEnrollmentStatus(
+                                        enr.id,
+                                        isActive ? 'revoked' : 'active',
+                                        isActive ? 'Deactivated by admin' : ''
+                                      );
+                                      await loadOverview();
+                                      onFlash(
+                                        'ok',
+                                        `${isActive ? 'Deactivated' : 'Activated'} "${cr?.title || 'course'}" for ${st.email}.`
+                                      );
+                                    } catch (err: any) {
+                                      onFlash('err', err.message);
+                                    }
+                                  }}
+                                  className="hover:opacity-75 cursor-pointer"
+                                  title={isActive ? 'Deactivate course access' : 'Activate course access'}
+                                >
+                                  {isActive ? (
+                                    <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
+                                  ) : (
+                                    <PlayCircle className="w-3.5 h-3.5 text-emerald-700" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (
+                                      !window.confirm(
+                                        `Delete "${cr?.title || 'course'}" enrollment for ${st.email}? Progress for this course will also be deleted.`
+                                      )
+                                    ) {
+                                      return;
+                                    }
+                                    try {
+                                      await academyService.deleteEnrollment(enr.id);
+                                      await loadOverview();
+                                      onFlash('ok', `Removed "${cr?.title || 'course'}" from ${st.email}.`);
+                                    } catch (err: any) {
+                                      onFlash('err', err.message);
+                                    }
+                                  }}
+                                  className="text-rose-600 hover:text-rose-800 cursor-pointer"
+                                  title="Delete course enrollment"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })}
                           {overview.courses.length > 0 && (
                             <select
                               defaultValue=""
@@ -1056,14 +1258,14 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                                 try {
                                   await academyService.grantEnrollment(st.id, cid);
                                   await loadOverview();
-                                  onFlash('ok', `Granted course access to ${st.email}.`);
+                                  onFlash('ok', `Activated course access for ${st.email}.`);
                                 } catch (err: any) {
                                   onFlash('err', err.message);
                                 }
                               }}
-                              className="rounded border border-white/15 bg-[#08090a] px-2 py-1 text-xs"
+                              className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs text-[#0F172A]"
                             >
-                              <option value="">+ Enroll in course...</option>
+                              <option value="">+ Activate course...</option>
                               {overview.courses.map((c) => (
                                 <option key={c.id} value={c.id}>
                                   {c.title}
@@ -1071,27 +1273,139 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                               ))}
                             </select>
                           )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500 align-top">
+                        {st.created_at ? new Date(st.created_at).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right align-top">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (
+                              !window.confirm(
+                                `Delete ${roleLabel} "${st.email}" permanently? This removes their account, enrollments, and progress.`
+                              )
+                            ) {
+                              return;
+                            }
+                            try {
+                              await academyService.deleteUser(st.id);
+                              await loadOverview();
+                              onFlash('ok', `Deleted ${st.email}.`);
+                            } catch (err: any) {
+                              onFlash('err', err.message);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+                          title={`Delete ${st.email}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete User
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredStudents.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-slate-500">
+                      No matching users found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* All Course Enrollments */}
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-600">
+              All Course Enrollments ({overview.enrollments.length})
+            </div>
+            <table className="w-full min-w-[680px] text-sm text-left">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Student</th>
+                  <th className="px-4 py-3">Course</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Unlocked</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {overview.enrollments.map((enr) => {
+                  const st = studentMap.get(enr.user_id);
+                  const cr = courseMap.get(enr.course_id);
+                  const isActive = enr.status === 'active';
+                  return (
+                    <tr key={enr.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-[#0F172A]">{st?.full_name || enr.user_id}</p>
+                        <p className="text-xs text-slate-500">{st?.email}</p>
+                      </td>
+                      <td className="px-4 py-3 font-medium text-[#0F172A]">{cr?.title || enr.course_id}</td>
+                      <td className="px-4 py-3 text-xs">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 font-semibold ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
+                        >
+                          {isActive ? 'Active' : 'Deactivated'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {new Date(enr.unlocked_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={async () => {
-                              const roleLabel = st.role || 'student';
+                              const nextStatus = isActive ? 'revoked' : 'active';
+                              try {
+                                await academyService.toggleEnrollmentStatus(
+                                  enr.id,
+                                  nextStatus,
+                                  nextStatus === 'revoked' ? 'Deactivated by admin' : ''
+                                );
+                                await loadOverview();
+                                onFlash(
+                                  'ok',
+                                  `${nextStatus === 'active' ? 'Activated' : 'Deactivated'} enrollment.`
+                                );
+                              } catch (err: any) {
+                                onFlash('err', err.message);
+                              }
+                            }}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer border ${
+                              isActive
+                                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            }`}
+                          >
+                            {isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
                               if (
                                 !window.confirm(
-                                  `Delete ${roleLabel} "${st.email}" permanently? This removes their account, enrollments, and progress.`
+                                  `Delete enrollment "${cr?.title || 'course'}" for ${st?.email || 'student'} permanently?`
                                 )
                               ) {
                                 return;
                               }
                               try {
-                                await academyService.deleteUser(st.id);
+                                await academyService.deleteEnrollment(enr.id);
                                 await loadOverview();
-                                onFlash('ok', `Deleted ${st.email}.`);
+                                onFlash('ok', 'Enrollment deleted.');
                               } catch (err: any) {
                                 onFlash('err', err.message);
                               }
                             }}
-                            className="inline-flex items-center gap-1 rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-xs text-rose-300 hover:bg-rose-500/20"
-                            title={`Delete ${st.email}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Delete
                           </button>
@@ -1100,71 +1414,253 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     </tr>
                   );
                 })}
-                {overview.students.length === 0 && (
+                {overview.enrollments.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-[#9ca3af]">
-                      No registered users found.
+                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-slate-500">
+                      No course enrollments yet.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
+        </div>
+      )}
 
-          {/* Course Enrollments */}
-          <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
-            <div className="px-4 py-3 border-b border-white/10 text-xs font-semibold uppercase tracking-wider text-[#9ca3af]">
-              Course Enrollments ({overview.enrollments.length})
+      {/* COUPON CODES */}
+      {activeTab === 'academy_coupons' && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold text-[#0F172A] flex items-center gap-2">
+                <Tag className="w-5 h-5 text-[#4F46E5]" />
+                <span>Coupon Codes</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Create percentage or flat INR discount codes (use 100% off for instant free scholarship unlock).
+              </p>
             </div>
-            <table className="w-full min-w-[680px] text-sm text-left">
-              <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
+            <button
+              type="button"
+              onClick={loadOverview}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-1.5 text-xs font-medium hover:bg-slate-50 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </button>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingCoupon(true);
+              try {
+                await academyService.saveCoupon({
+                  code: couponForm.code.trim().toUpperCase(),
+                  discount_type: couponForm.discount_type,
+                  discount_value: Number(couponForm.discount_value),
+                  course_id: couponForm.course_id || null,
+                  max_uses: couponForm.max_uses ? Number(couponForm.max_uses) : null,
+                  expires_at: couponForm.expires_at || null,
+                  is_active: true,
+                });
+                setCouponForm({
+                  code: '',
+                  discount_type: 'percent',
+                  discount_value: 20,
+                  course_id: '',
+                  max_uses: '',
+                  expires_at: '',
+                });
+                await loadOverview();
+                onFlash('ok', 'Coupon code created.');
+              } catch (err: any) {
+                onFlash('err', err.message);
+              } finally {
+                setSavingCoupon(false);
+              }
+            }}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+          >
+            <h3 className="text-sm font-semibold text-[#0F172A]">Create New Coupon</h3>
+            <div className="grid sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">Code *</label>
+                <input
+                  required
+                  value={couponForm.code}
+                  onChange={(e) =>
+                    setCouponForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))
+                  }
+                  placeholder="FLUX50"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono uppercase text-[#0F172A]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">Discount Type</label>
+                <select
+                  value={couponForm.discount_type}
+                  onChange={(e) =>
+                    setCouponForm((p) => ({
+                      ...p,
+                      discount_type: e.target.value as 'percent' | 'fixed',
+                    }))
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A]"
+                >
+                  <option value="percent">% Percentage Off</option>
+                  <option value="fixed">₹ Flat INR Off</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                  {couponForm.discount_type === 'percent' ? 'Percent (1-100) *' : 'INR Off *'}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={couponForm.discount_type === 'percent' ? 100 : undefined}
+                  required
+                  value={couponForm.discount_value}
+                  onChange={(e) =>
+                    setCouponForm((p) => ({ ...p, discount_value: Number(e.target.value) }))
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">Course Scope</label>
+                <select
+                  value={couponForm.course_id}
+                  onChange={(e) => setCouponForm((p) => ({ ...p, course_id: e.target.value }))}
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A]"
+                >
+                  <option value="">All Courses</option>
+                  {overview.courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">Max Uses</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={couponForm.max_uses}
+                  onChange={(e) => setCouponForm((p) => ({ ...p, max_uses: e.target.value }))}
+                  placeholder="Unlimited"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">Expires On</label>
+                <input
+                  type="date"
+                  value={couponForm.expires_at}
+                  onChange={(e) => setCouponForm((p) => ({ ...p, expires_at: e.target.value }))}
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-[#0F172A]"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={savingCoupon}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" /> {savingCoupon ? 'Creating...' : 'Create Coupon'}
+            </button>
+          </form>
+
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+            <table className="w-full min-w-[700px] text-sm text-left">
+              <thead className="border-b border-slate-200 bg-slate-50/70 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Course</th>
+                  <th className="px-4 py-3">Code</th>
+                  <th className="px-4 py-3">Discount</th>
+                  <th className="px-4 py-3">Scope</th>
+                  <th className="px-4 py-3">Usage</th>
+                  <th className="px-4 py-3">Expires</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Unlocked</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
-                {overview.enrollments.map((enr) => {
-                  const st = studentMap.get(enr.user_id);
-                  const cr = courseMap.get(enr.course_id);
+              <tbody className="divide-y divide-slate-200">
+                {overview.coupons.map((cp) => {
+                  const scopedCourse = cp.course_id ? courseMap.get(cp.course_id) : null;
                   return (
-                    <tr key={enr.id}>
+                    <tr key={cp.id} className="hover:bg-slate-50/60">
                       <td className="px-4 py-3">
-                        <p className="font-medium">{st?.full_name || enr.user_id}</p>
-                        <p className="text-xs text-[#9ca3af]">{st?.email}</p>
+                        <span className="inline-flex rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 font-mono text-xs font-bold text-[#4F46E5]">
+                          {cp.code}
+                        </span>
                       </td>
-                      <td className="px-4 py-3">{cr?.title || enr.course_id}</td>
-                      <td className="px-4 py-3 text-xs">{enr.status}</td>
-                      <td className="px-4 py-3 text-xs text-[#9ca3af]">
-                        {new Date(enr.unlocked_at).toLocaleDateString()}
+                      <td className="px-4 py-3 font-semibold text-[#0F172A]">
+                        {cp.discount_type === 'percent'
+                          ? `${cp.discount_value}% OFF`
+                          : `₹${Number(cp.discount_value).toLocaleString('en-IN')} OFF`}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {scopedCourse ? scopedCourse.title : 'All Courses'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600">
+                        {cp.used_count} / {cp.max_uses ?? '∞'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {cp.expires_at ? new Date(cp.expires_at).toLocaleDateString() : 'Never'}
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 font-semibold ${
+                            cp.is_active
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          {cp.is_active ? 'Active' : 'Paused'}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const nextStatus = enr.status === 'active' ? 'revoked' : 'active';
-                            const reason =
-                              nextStatus === 'revoked'
-                                ? window.prompt('Revocation reason:') || 'Revoked by administrator'
-                                : '';
-                            await academyService.toggleEnrollmentStatus(enr.id, nextStatus, reason);
-                            await loadOverview();
-                          }}
-                          className="text-xs text-[#7c6cff] hover:underline"
-                        >
-                          {enr.status === 'active' ? 'Revoke Access' : 'Restore Access'}
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await academyService.toggleCoupon(cp.id, !cp.is_active);
+                                await loadOverview();
+                              } catch (err: any) {
+                                onFlash('err', err.message);
+                              }
+                            }}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          >
+                            {cp.is_active ? 'Pause' : 'Activate'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Delete coupon "${cp.code}"?`)) return;
+                              try {
+                                await academyService.deleteCoupon(cp.id);
+                                await loadOverview();
+                                onFlash('ok', `Deleted coupon ${cp.code}.`);
+                              } catch (err: any) {
+                                onFlash('err', err.message);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
                 })}
-                {overview.enrollments.length === 0 && (
+                {overview.coupons.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-[#9ca3af]">
-                      No course enrollments yet.
+                    <td colSpan={7} className="px-4 py-6 text-center text-sm text-slate-500">
+                      No coupons created yet.
                     </td>
                   </tr>
                 )}
@@ -1178,12 +1674,12 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
       {activeTab === 'academy_payments' && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-[#7c6cff]" />
-            <h2 className="text-2xl font-semibold">Razorpay Payments &amp; Refunds</h2>
+            <CreditCard className="w-5 h-5 text-[#4F46E5]" />
+            <h2 className="text-2xl font-bold text-[#0F172A]">Razorpay Payments &amp; Refunds</h2>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
             <table className="w-full min-w-[780px] text-sm text-left">
-              <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Student</th>
                   <th className="px-4 py-3">Course</th>
@@ -1193,24 +1689,29 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                   <th className="px-4 py-3 text-right">Refund</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
-                {overview.orders.map((o) => {
+              <tbody className="divide-y divide-slate-200">
+                {overview.orders.map((o: any) => {
                   const st = studentMap.get(o.user_id);
                   const cr = courseMap.get(o.course_id);
                   return (
                     <tr key={o.id}>
                       <td className="px-4 py-3">
                         <p className="font-medium">{st?.full_name || 'Student'}</p>
-                        <p className="text-xs text-[#9ca3af]">{st?.email}</p>
+                        <p className="text-xs text-slate-500">{st?.email}</p>
                       </td>
                       <td className="px-4 py-3">{cr?.title || o.course_id}</td>
                       <td className="px-4 py-3 text-xs font-mono">
                         <div>{o.internal_order_ref}</div>
-                        <div className="text-[#9ca3af]">{o.razorpay_order_id}</div>
-                        <div className="text-[#4cc9f0]">{o.razorpay_payment_id || 'Pending'}</div>
+                        <div className="text-slate-500">{o.razorpay_order_id}</div>
+                        <div className="text-indigo-600">{o.razorpay_payment_id || (o.amount_paise === 0 ? 'Free Coupon' : 'Pending')}</div>
                       </td>
                       <td className="px-4 py-3">
-                        ₹{(o.amount_paise / 100).toLocaleString('en-IN')} {o.currency}
+                        <div>₹{(o.amount_paise / 100).toLocaleString('en-IN')} {o.currency}</div>
+                        {o.coupon_code && (
+                          <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-mono text-[#4F46E5]">
+                            {o.coupon_code} (-₹{Math.round((o.discount_paise || 0) / 100)})
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-xs">{o.status}</td>
                       <td className="px-4 py-3 text-right">
@@ -1228,7 +1729,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                                 onFlash('err', err.message);
                               }
                             }}
-                            className="text-xs text-red-400 hover:underline"
+                            className="text-xs text-rose-600 hover:underline"
                           >
                             Issue Refund
                           </button>
@@ -1253,13 +1754,13 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               const cr = courseMap.get(sub.course_id);
               const draft = reviewFeedback[sub.id] ?? sub.latest_feedback ?? '';
               return (
-                <div key={sub.id} className="rounded-xl border border-white/10 bg-[#12141a] p-5 space-y-3">
+                <div key={sub.id} className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-base">
-                        {sub.project_name} <span className="text-xs text-[#7c6cff]">({sub.status})</span>
+                        {sub.project_name} <span className="text-xs text-[#4F46E5]">({sub.status})</span>
                       </p>
-                      <p className="text-xs text-[#9ca3af]">
+                      <p className="text-xs text-slate-500">
                         {st?.full_name} ({st?.email}) · {cr?.title} · Attempt #{sub.submission_number}
                       </p>
                     </div>
@@ -1268,7 +1769,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         href={sub.live_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-white/15 px-3 py-1 hover:bg-white/5"
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 px-3 py-1 hover:bg-slate-100"
                       >
                         Live URL <ExternalLink className="w-3 h-3" />
                       </a>
@@ -1276,19 +1777,19 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         href={sub.github_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-white/15 px-3 py-1 hover:bg-white/5"
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 px-3 py-1 hover:bg-slate-100"
                       >
                         GitHub Repo <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
                   </div>
-                  <p className="text-sm text-[#d1d5db]">{sub.description}</p>
+                  <p className="text-sm text-slate-700">{sub.description}</p>
                   <div className="flex flex-wrap gap-2">
                     <input
                       value={draft}
                       onChange={(e) => setReviewFeedback((p) => ({ ...p, [sub.id]: e.target.value }))}
                       placeholder="Reviewer feedback for student..."
-                      className="flex-1 min-w-[240px] rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-xs"
+                      className="flex-1 min-w-[240px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
                     />
                     {(['under_review', 'changes_requested', 'approved', 'rejected'] as const).map((dec) => (
                       <button
@@ -1307,8 +1808,8 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                           dec === 'approved'
                             ? 'bg-emerald-600 text-white'
                             : dec === 'rejected'
-                            ? 'bg-red-600/80 text-white'
-                            : 'border border-white/15 text-white hover:bg-white/5'
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white cursor-pointer'
+                            : 'border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer'
                         }`}
                       >
                         {dec.replace('_', ' ')}
@@ -1319,7 +1820,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               );
             })}
             {overview.submissions.length === 0 && (
-              <p className="text-sm text-[#9ca3af] rounded-xl border border-white/10 bg-[#12141a] p-6">
+              <p className="text-sm text-slate-500 rounded-xl border border-slate-200 bg-white shadow-xs p-6">
                 No student project submissions yet.
               </p>
             )}
@@ -1331,17 +1832,17 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
       {activeTab === 'academy_certificates' && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#7c6cff]" />
+            <Award className="w-5 h-5 text-[#4F46E5]" />
             <h2 className="text-2xl font-semibold">Certificates</h2>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#12141a] divide-y divide-white/10">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-200">
             {overview.certificates.map((cert) => (
               <div key={cert.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold">
                     {cert.certificate_number} · {cert.student_name}
                   </p>
-                  <p className="text-xs text-[#9ca3af]">
+                  <p className="text-xs text-slate-500">
                     {cert.course_title} · Issued {new Date(cert.issued_at).toLocaleDateString()} · Status: {cert.status}
                   </p>
                 </div>
@@ -1349,14 +1850,14 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                   <Link
                     to={`/verify/${cert.verification_token}`}
                     target="_blank"
-                    className="rounded border border-white/15 px-3 py-1 hover:bg-white/5"
+                    className="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100"
                   >
                     Public Verify
                   </Link>
                   <button
                     type="button"
                     onClick={() => academyService.downloadCertificatePdf(cert.id, cert.certificate_number)}
-                    className="rounded bg-[#7c6cff] px-3 py-1 text-white"
+                    className="rounded bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-3 py-1 text-white"
                   >
                     Download PDF
                   </button>
@@ -1370,7 +1871,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                         await loadOverview();
                         onFlash('ok', 'Certificate revoked.');
                       }}
-                      className="rounded border border-red-500/40 px-3 py-1 text-red-400"
+                      className="rounded border border-rose-200 bg-rose-50 px-3 py-1 text-rose-700 hover:bg-rose-100 cursor-pointer"
                     >
                       Revoke
                     </button>
@@ -1379,7 +1880,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
               </div>
             ))}
             {overview.certificates.length === 0 && (
-              <p className="p-6 text-sm text-[#9ca3af]">No certificates issued yet.</p>
+              <p className="p-6 text-sm text-slate-500">No certificates issued yet.</p>
             )}
           </div>
         </div>
@@ -1390,13 +1891,13 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
         <div className="space-y-6 max-w-2xl">
           <h2 className="text-2xl font-semibold">Google Drive &amp; Academy Settings</h2>
 
-          <div className="rounded-xl border border-white/10 bg-[#12141a] p-6 space-y-4">
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <FolderOpen className="w-5 h-5 text-[#7c6cff]" />
+                <FolderOpen className="w-5 h-5 text-[#4F46E5]" />
                 <div>
                   <p className="text-sm font-semibold">Google Drive OAuth 2.0 Storage</p>
-                  <p className="text-xs text-[#9ca3af]">
+                  <p className="text-xs text-slate-500">
                     Status: {driveStatus.connection?.status || 'disconnected'}
                     {driveStatus.connection?.connected_email ? ` (${driveStatus.connection.connected_email})` : ''}
                   </p>
@@ -1410,7 +1911,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                     await loadOverview();
                     onFlash('ok', 'Google Drive disconnected.');
                   }}
-                  className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs text-red-400"
+                  className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
                 >
                   Disconnect
                 </button>
@@ -1418,7 +1919,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
                 <button
                   type="button"
                   onClick={handleConnectDrive}
-                  className="rounded-lg bg-[#7c6cff] px-4 py-2 text-xs font-medium text-white"
+                  className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-xs font-medium text-white"
                 >
                   Connect Google Drive
                 </button>
@@ -1426,7 +1927,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
             </div>
 
             {!driveStatus.oauthConfigured && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-start gap-2">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 flex items-start gap-2">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   Set <code>GOOGLE_OAUTH_CLIENT_ID</code> and <code>GOOGLE_OAUTH_CLIENT_SECRET</code> in your
@@ -1436,7 +1937,7 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
             )}
 
             {driveStatus.connection?.root_folder_id && (
-              <div className="text-xs text-[#9ca3af] space-y-1 border-t border-white/10 pt-3 font-mono">
+              <div className="text-xs text-slate-500 space-y-1 border-t border-slate-200 pt-3 font-mono">
                 <div>Root (`Fluxora Academy`): {driveStatus.connection.root_folder_id}</div>
                 <div>Courses Folder: {driveStatus.connection.courses_folder_id}</div>
                 <div>Projects Folder: {driveStatus.connection.projects_folder_id}</div>
@@ -1445,10 +1946,10 @@ export default function AcademyAdminPanel({ activeTab, onFlash, adminId }: Props
             )}
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-[#12141a] p-6 space-y-2 text-xs text-[#9ca3af]">
-            <p className="text-sm font-semibold text-white">Razorpay Webhook Endpoint</p>
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-2 text-xs text-slate-500">
+            <p className="text-sm font-semibold text-[#0F172A]">Razorpay Webhook Endpoint</p>
             <p>Configure this URL in Razorpay Dashboard → Webhooks (events: <code>payment.authorized</code>, <code>payment.captured</code>, <code>payment.failed</code>, <code>order.paid</code>, <code>refund.created</code>, <code>refund.processed</code>):</p>
-            <code className="block rounded bg-[#08090a] p-2 text-[#4cc9f0]">
+            <code className="block rounded bg-slate-50 p-2 text-indigo-600">
               {window.location.origin}/api/academy/razorpay-webhook
             </code>
           </div>

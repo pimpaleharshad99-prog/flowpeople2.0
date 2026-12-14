@@ -16,8 +16,10 @@ async function main() {
     process.exit(1);
   }
 
-  const sqlPath = path.resolve(__dirname, '../supabase/migrations/20261213_fluxora_academy.sql');
-  const sql = fs.readFileSync(sqlPath, 'utf8');
+  const files = [
+    '../supabase/migrations/20261213_fluxora_academy.sql',
+    '../supabase/migrations/20261214_academy_coupons.sql',
+  ];
 
   const client = new pg.Client({
     connectionString: dbUrl,
@@ -26,8 +28,11 @@ async function main() {
 
   try {
     await client.connect();
-    await client.query(sql);
-    console.log('Fluxora Academy migration applied cleanly.');
+    for (const rel of files) {
+      const sql = fs.readFileSync(path.resolve(__dirname, rel), 'utf8');
+      await client.query(sql);
+    }
+    console.log('Fluxora Academy migrations applied cleanly.');
   } finally {
     await client.end();
   }

@@ -422,11 +422,30 @@ export const academyService = {
     URL.revokeObjectURL(url);
   },
 
-  // Razorpay Orders
-  createRazorpayOrder(courseId: string) {
+  // Razorpay Orders & Coupons
+  async validateCoupon(courseId: string, couponCode: string): Promise<{
+    valid: boolean;
+    code: string;
+    discountType: 'percent' | 'fixed';
+    discountValue: number;
+    basePaise: number;
+    discountPaise: number;
+    finalPaise: number;
+  }> {
+    const res = await fetch('/api/academy/validate-coupon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseId, couponCode }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || 'Invalid coupon code.');
+    return body;
+  },
+
+  createRazorpayOrder(courseId: string, couponCode = '') {
     return authFetch('/api/academy/create-razorpay-order', {
       method: 'POST',
-      body: JSON.stringify({ courseId }),
+      body: JSON.stringify({ courseId, couponCode }),
     });
   },
 
@@ -633,16 +652,47 @@ export const academyService = {
     });
   },
 
-  async toggleEnrollmentStatus(enrollmentId: string, status: 'active' | 'revoked', reason = '') {
-    const { error } = await supabase
-      .from('academy_enrollments')
-      .update({
-        status,
-        revoked_reason: status === 'revoked' ? reason : '',
-        revoked_at: status === 'revoked' ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', enrollmentId);
-    if (error) throw error;
+  toggleEnrollmentStatus(enrollmentId: string, status: 'active' | 'revoked', reason = '') {
+    return authFetch('/api/academy/admin/toggle-enrollment', {
+      method: 'POST',
+      body: JSON.stringify({ enrollmentId, status, reason }),
+    });
+  },
+
+  deleteEnrollment(enrollmentId: string) {
+    return authFetch('/api/academy/admin/delete-enrollment', {
+      method: 'POST',
+      body: JSON.stringify({ enrollmentId }),
+    });
+  },
+
+  saveCoupon(payload: {
+    id?: string;
+    code: string;
+    discount_type: 'percent' | 'fixed';
+    discount_value: number;
+    course_id?: string | null;
+    max_uses?: number | null;
+    expires_at?: string | null;
+    is_active?: boolean;
+  }) {
+    return authFetch('/api/academy/admin/coupons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  toggleCoupon(id: string, is_active: boolean) {
+    return authFetch('/api/academy/admin/coupons', {
+      method: 'POST',
+      body: JSON.stringify({ id, is_active }),
+    });
+  },
+
+  deleteCoupon(couponId: string) {
+    return authFetch('/api/academy/admin/delete-coupon', {
+      method: 'POST',
+      body: JSON.stringify({ couponId }),
+    });
   },
 };

@@ -22,6 +22,7 @@ import {
   Search,
   Settings,
   Star,
+  Tag,
   Trash2,
   Upload,
   Users,
@@ -59,22 +60,41 @@ type TabId =
   | 'settings'
   | AcademyAdminTab;
 
-const NAV_ITEMS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'leads', label: 'Leads Pipeline', icon: Users },
-  { id: 'resources', label: 'Manage Resources', icon: FileText },
-  { id: 'add', label: 'Upload & Add Links', icon: Upload },
-  { id: 'featured', label: 'Featured Content', icon: Star },
-  { id: 'learning', label: 'Manage Learning', icon: BookOpen },
-  { id: 'categories', label: 'Categories', icon: FolderKanban },
-  { id: 'academy_overview', label: 'Academy Overview', icon: GraduationCap },
-  { id: 'academy_courses', label: 'Courses & Modules', icon: BookOpen },
-  { id: 'academy_students', label: 'Students', icon: Users },
-  { id: 'academy_payments', label: 'Razorpay Payments', icon: CreditCard },
-  { id: 'academy_reviews', label: 'Project Reviews', icon: FolderCheck },
-  { id: 'academy_certificates', label: 'Certificates', icon: Award },
-  { id: 'academy_drive', label: 'Drive & Settings', icon: HardDrive },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const NAV_GROUPS: {
+  heading: string;
+  items: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[];
+}[] = [
+  {
+    heading: 'Workspace',
+    items: [
+      { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+      { id: 'leads', label: 'Leads Pipeline', icon: Users },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
+  },
+  {
+    heading: 'Academy LMS',
+    items: [
+      { id: 'academy_overview', label: 'Academy Overview', icon: GraduationCap },
+      { id: 'academy_courses', label: 'Courses & Modules', icon: BookOpen },
+      { id: 'academy_students', label: 'Students & Access', icon: Users },
+      { id: 'academy_coupons', label: 'Coupon Codes', icon: Tag },
+      { id: 'academy_payments', label: 'Razorpay Payments', icon: CreditCard },
+      { id: 'academy_reviews', label: 'Project Reviews', icon: FolderCheck },
+      { id: 'academy_certificates', label: 'Certificates', icon: Award },
+      { id: 'academy_drive', label: 'Drive & Webhooks', icon: HardDrive },
+    ],
+  },
+  {
+    heading: 'Vault Library',
+    items: [
+      { id: 'resources', label: 'Manage Resources', icon: FileText },
+      { id: 'add', label: 'Upload & Add Links', icon: Upload },
+      { id: 'featured', label: 'Featured Content', icon: Star },
+      { id: 'learning', label: 'Manage Learning', icon: BookOpen },
+      { id: 'categories', label: 'Categories', icon: FolderKanban },
+    ],
+  },
 ];
 
 const EMPTY_RESOURCE_FORM = {
@@ -552,73 +572,82 @@ export default function VaultAdminPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#08090a] text-[#f4f5f8] flex items-center justify-center">
-        <div className="h-7 w-7 rounded-full border-2 border-[#7c6cff] border-t-transparent animate-spin" />
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center">
+        <div className="h-7 w-7 rounded-full border-2 border-[#4F46E5] border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#08090a] text-[#f4f5f8] flex flex-col lg:flex-row">
+    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-[#0F172A] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 bg-[#0d0f13] p-5 flex flex-col justify-between">
+      <aside className="w-full lg:w-68 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white p-5 flex flex-col justify-between shadow-xs">
         <div>
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#7c6cff] font-semibold">
-                Fluxora Vault
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#4F46E5] font-bold">
+                Fluxora Studio
               </p>
-              <h1 className="text-lg font-semibold mt-0.5">Admin Studio</h1>
+              <h1 className="text-lg font-bold text-[#0F172A] mt-0.5">Admin Workspace</h1>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Link
                 to="/admin"
-                className="text-xs text-[#9ca3af] hover:text-white inline-flex items-center gap-1"
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-indigo-50 hover:text-[#4F46E5] hover:border-indigo-200 transition"
                 title="Open Leads CRM"
               >
                 Leads
               </Link>
               <Link
                 to="/vault"
-                className="text-xs text-[#9ca3af] hover:text-white inline-flex items-center gap-1"
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-indigo-50 hover:text-[#4F46E5] hover:border-indigo-200 inline-flex items-center gap-1 transition"
                 title="Open Public Vault"
               >
-                Live <ExternalLink className="w-3.5 h-3.5" />
+                Live <ExternalLink className="w-3 h-3" />
               </Link>
             </div>
           </div>
 
-          <nav className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5">
-            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActiveTab(id)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition text-left ${
-                    active
-                      ? 'bg-[#7c6cff] text-white'
-                      : 'text-[#9ca3af] hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{label}</span>
-                </button>
-              );
-            })}
+          <nav className="space-y-5">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.heading}>
+                <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {group.heading}
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
+                  {group.items.map(({ id, label, icon: Icon }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setActiveTab(id)}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-left cursor-pointer ${
+                          active
+                            ? 'bg-[#4F46E5] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-[#0F172A] hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
         </div>
 
-        <div className="mt-6 pt-5 border-t border-white/10 flex items-center justify-between gap-2">
+        <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-medium truncate">{admin?.fullName}</p>
-            <p className="text-[11px] text-[#9ca3af] truncate">{admin?.email}</p>
+            <p className="text-xs font-semibold text-[#0F172A] truncate">{admin?.fullName}</p>
+            <p className="text-[11px] text-slate-500 truncate">{admin?.email}</p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="p-2 rounded-lg text-[#9ca3af] hover:text-white hover:bg-white/10 transition"
+            className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
             title="Sign out"
           >
             <LogOut className="w-4 h-4" />
@@ -630,14 +659,14 @@ export default function VaultAdminPage() {
       <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-6xl">
         {notice && (
           <div
-            className={`mb-5 px-4 py-3 rounded-lg border text-sm flex items-center justify-between ${
+            className={`mb-5 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between shadow-xs ${
               notice.type === 'ok'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-red-500/10 border-red-500/30 text-red-300'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
             }`}
           >
             <span>{notice.text}</span>
-            <button type="button" onClick={() => setNotice(null)} className="text-xs opacity-70 hover:opacity-100">
+            <button type="button" onClick={() => setNotice(null)} className="text-xs opacity-70 hover:opacity-100 cursor-pointer">
               Dismiss
             </button>
           </div>
@@ -649,7 +678,7 @@ export default function VaultAdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-semibold">Vault Overview</h2>
-                <p className="text-sm text-[#9ca3af]">Live metrics from Supabase PostgreSQL.</p>
+                <p className="text-sm text-slate-500">Live metrics from Supabase PostgreSQL.</p>
               </div>
               <button
                 type="button"
@@ -657,7 +686,7 @@ export default function VaultAdminPage() {
                   setResForm(EMPTY_RESOURCE_FORM);
                   setActiveTab('add');
                 }}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#7c6cff] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-sm font-medium text-white hover:opacity-90"
               >
                 <Plus className="w-4 h-4" /> Add Resource
               </button>
@@ -674,31 +703,31 @@ export default function VaultAdminPage() {
                 { label: 'Total Leads', value: leads.length },
                 { label: 'New Inquiries', value: leads.filter((l) => l.status === 'new').length },
               ].map((m) => (
-                <div key={m.label} className="rounded-xl border border-white/10 bg-[#12141a] p-5">
-                  <p className="text-xs text-[#9ca3af]">{m.label}</p>
+                <div key={m.label} className="rounded-xl border border-slate-200 bg-white shadow-xs p-5">
+                  <p className="text-xs text-slate-500">{m.label}</p>
                   <p className="text-2xl font-semibold mt-1">{loadingData ? '—' : m.value}</p>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#12141a] p-5">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5">
               <h3 className="text-sm font-semibold mb-3">Recently Added Resources</h3>
               {resources.length === 0 ? (
-                <p className="text-sm text-[#9ca3af]">No resources created yet.</p>
+                <p className="text-sm text-slate-500">No resources created yet.</p>
               ) : (
-                <div className="divide-y divide-white/10">
+                <div className="divide-y divide-slate-200">
                   {resources.slice(0, 6).map((r) => (
                     <div key={r.id} className="py-3 flex items-center justify-between gap-4">
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{r.title}</p>
-                        <p className="text-xs text-[#9ca3af]">
+                        <p className="text-xs text-slate-500">
                           {RESOURCE_TYPE_LABELS[r.resource_type]} · {r.status} · {r.visibility}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleEditResource(r)}
-                        className="text-xs text-[#7c6cff] hover:underline shrink-0"
+                        className="text-xs text-[#4F46E5] hover:underline shrink-0"
                       >
                         Edit
                       </button>
@@ -716,14 +745,14 @@ export default function VaultAdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-semibold">Leads Pipeline</h2>
-                <p className="text-sm text-[#9ca3af]">
+                <p className="text-sm text-slate-500">
                   Contact &amp; demo inquiries synced live with your Supabase leads table.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={loadAll}
-                className="rounded-lg border border-white/10 bg-[#12141a] px-3.5 py-2 text-xs font-medium hover:bg-white/5"
+                className="rounded-lg border border-slate-200 bg-white shadow-xs px-3.5 py-2 text-xs font-medium hover:bg-slate-100"
               >
                 Refresh Leads
               </button>
@@ -731,18 +760,18 @@ export default function VaultAdminPage() {
 
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
                   placeholder="Search by name, email, company, or message..."
-                  className="w-full rounded-lg border border-white/10 bg-[#12141a] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#7c6cff]"
+                  className="w-full rounded-lg border border-slate-200 bg-white shadow-xs pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F46E5]"
                 />
               </div>
               <select
                 value={leadStatusFilter}
                 onChange={(e) => setLeadStatusFilter(e.target.value as 'all' | Lead['status'])}
-                className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
               >
                 <option value="all">All Statuses ({leads.length})</option>
                 <option value="new">New</option>
@@ -757,22 +786,22 @@ export default function VaultAdminPage() {
               {filteredLeads.map((lead) => (
                 <div
                   key={lead.id}
-                  className="rounded-xl border border-white/10 bg-[#12141a] p-5 space-y-3"
+                  className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-semibold text-base">{lead.full_name}</p>
                         {lead.company_name && (
-                          <span className="text-xs text-[#9ca3af]">· {lead.company_name}</span>
+                          <span className="text-xs text-slate-500">· {lead.company_name}</span>
                         )}
                         {(lead.interested_plan || lead.inquiry_type) && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#7c6cff]/15 text-[#b4abff]">
+                          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200">
                             {lead.interested_plan || lead.inquiry_type}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#9ca3af]">
+                      <p className="text-xs text-slate-500">
                         {lead.business_email}
                         {lead.phone_number || lead.phone
                           ? ` · ${lead.phone_number || lead.phone}`
@@ -793,7 +822,7 @@ export default function VaultAdminPage() {
                         onChange={(e) =>
                           handleLeadStatusChange(lead.id, e.target.value as Lead['status'])
                         }
-                        className="rounded-lg border border-white/15 bg-[#08090a] px-2.5 py-1.5 text-xs font-medium"
+                        className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-medium"
                       >
                         <option value="new">New</option>
                         <option value="contacted">Contacted</option>
@@ -804,7 +833,7 @@ export default function VaultAdminPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteLead(lead)}
-                        className="p-1.5 text-red-400 hover:text-red-300"
+                        className="p-1.5 text-rose-600 hover:text-rose-700"
                         title="Delete lead"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -812,14 +841,14 @@ export default function VaultAdminPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
                     <input
                       value={leadNotesDraft[lead.id] ?? ''}
                       onChange={(e) =>
                         setLeadNotesDraft((prev) => ({ ...prev, [lead.id]: e.target.value }))
                       }
                       placeholder="Add internal admin notes..."
-                      className="flex-1 min-w-[200px] rounded-lg border border-white/10 bg-[#08090a] px-3 py-1.5 text-xs"
+                      className="flex-1 min-w-[200px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs"
                     />
                     <button
                       type="button"
@@ -833,7 +862,7 @@ export default function VaultAdminPage() {
               ))}
 
               {filteredLeads.length === 0 && (
-                <div className="rounded-xl border border-white/10 bg-[#12141a] p-8 text-center text-sm text-[#9ca3af]">
+                <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-8 text-center text-sm text-slate-500">
                   No inquiries match your current filter.
                 </div>
               )}
@@ -852,7 +881,7 @@ export default function VaultAdminPage() {
                   setResForm(EMPTY_RESOURCE_FORM);
                   setActiveTab('add');
                 }}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#7c6cff] px-3.5 py-2 text-sm font-medium text-white"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-3.5 py-2 text-sm font-medium text-white"
               >
                 <Plus className="w-4 h-4" /> New Resource
               </button>
@@ -860,18 +889,18 @@ export default function VaultAdminPage() {
 
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={resSearch}
                   onChange={(e) => setResSearch(e.target.value)}
                   placeholder="Search resources by title or slug..."
-                  className="w-full rounded-lg border border-white/10 bg-[#12141a] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#7c6cff]"
+                  className="w-full rounded-lg border border-slate-200 bg-white shadow-xs pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F46E5]"
                 />
               </div>
               <select
                 value={resStatusFilter}
                 onChange={(e) => setResStatusFilter(e.target.value as 'all' | VaultStatus)}
-                className="rounded-lg border border-white/10 bg-[#12141a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
               >
                 <option value="all">All Statuses</option>
                 <option value="published">Published</option>
@@ -879,9 +908,9 @@ export default function VaultAdminPage() {
               </select>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#12141a] overflow-x-auto">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
               <table className="w-full min-w-[680px] text-sm text-left">
-                <thead className="border-b border-white/10 text-xs uppercase text-[#9ca3af]">
+                <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Title</th>
                     <th className="px-4 py-3">Type</th>
@@ -892,14 +921,14 @@ export default function VaultAdminPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody className="divide-y divide-slate-200">
                   {filteredResources.map((r) => (
                     <tr key={r.id} className="hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
                         <p className="font-medium">{r.title}</p>
-                        <p className="text-xs text-[#9ca3af]">/{r.slug}</p>
+                        <p className="text-xs text-slate-500">/{r.slug}</p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#9ca3af]">
+                      <td className="px-4 py-3 text-xs text-slate-500">
                         {RESOURCE_TYPE_LABELS[r.resource_type]}
                       </td>
                       <td className="px-4 py-3">
@@ -912,8 +941,8 @@ export default function VaultAdminPage() {
                           }
                           className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             r.status === 'published'
-                              ? 'bg-emerald-500/15 text-emerald-300'
-                              : 'bg-amber-500/15 text-amber-300'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
                           }`}
                         >
                           {r.status}
@@ -927,7 +956,7 @@ export default function VaultAdminPage() {
                               visibility: r.visibility === 'public' ? 'private' : 'public',
                             })
                           }
-                          className="text-xs px-2 py-0.5 rounded border border-white/15 hover:border-white/30"
+                          className="text-xs px-2 py-0.5 rounded border border-slate-300 hover:border-white/30"
                         >
                           {r.visibility}
                         </button>
@@ -939,21 +968,21 @@ export default function VaultAdminPage() {
                             handleQuickPatchResource(r, { is_featured: !r.is_featured })
                           }
                           className={`p-1 rounded ${
-                            r.is_featured ? 'text-amber-400' : 'text-[#6b7280] hover:text-white'
+                            r.is_featured ? 'text-amber-500' : 'text-slate-400 hover:text-[#0F172A]'
                           }`}
                           title="Toggle Featured"
                         >
                           <Star className="w-4 h-4 fill-current" />
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#9ca3af]">
+                      <td className="px-4 py-3 text-xs text-slate-500">
                         {r.views_count} / {r.downloads_count}
                       </td>
                       <td className="px-4 py-3 text-right space-x-2">
                         {r.status === 'published' && r.visibility === 'public' && (
                           <Link
                             to={`/vault/resource/${r.slug}`}
-                            className="inline-flex p-1.5 text-[#9ca3af] hover:text-white"
+                            className="inline-flex p-1.5 text-slate-500 hover:text-[#0F172A]"
                             title="View public page"
                           >
                             <Eye className="w-4 h-4" />
@@ -962,7 +991,7 @@ export default function VaultAdminPage() {
                         <button
                           type="button"
                           onClick={() => handleEditResource(r)}
-                          className="inline-flex p-1.5 text-[#9ca3af] hover:text-white"
+                          className="inline-flex p-1.5 text-slate-500 hover:text-[#0F172A]"
                           title="Edit"
                         >
                           <Pencil className="w-4 h-4" />
@@ -970,7 +999,7 @@ export default function VaultAdminPage() {
                         <button
                           type="button"
                           onClick={() => handleDeleteResource(r)}
-                          className="inline-flex p-1.5 text-red-400 hover:text-red-300"
+                          className="inline-flex p-1.5 text-rose-600 hover:text-rose-700"
                           title="Delete"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -980,7 +1009,7 @@ export default function VaultAdminPage() {
                   ))}
                   {filteredResources.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-[#9ca3af]">
+                      <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                         No resources match your filter.
                       </td>
                     </tr>
@@ -999,7 +1028,7 @@ export default function VaultAdminPage() {
                 <h2 className="text-2xl font-semibold">
                   {resForm.id ? 'Edit Resource' : 'Upload & Add Links'}
                 </h2>
-                <p className="text-sm text-[#9ca3af]">
+                <p className="text-sm text-slate-500">
                   Keep external Google Drive links separate from Supabase Storage PDF uploads.
                 </p>
               </div>
@@ -1007,7 +1036,7 @@ export default function VaultAdminPage() {
                 <button
                   type="button"
                   onClick={() => setResForm(EMPTY_RESOURCE_FORM)}
-                  className="text-xs text-[#9ca3af] hover:text-white underline"
+                  className="text-xs text-slate-500 hover:text-[#0F172A] underline"
                 >
                   Cancel Edit
                 </button>
@@ -1026,8 +1055,8 @@ export default function VaultAdminPage() {
                 }}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${
                   addMethod === 'link'
-                    ? 'bg-[#7c6cff] border-[#7c6cff] text-white'
-                    : 'border-white/10 bg-[#12141a] text-[#9ca3af]'
+                    ? 'bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer border-[#4F46E5] text-white'
+                    : 'border-slate-200 bg-white shadow-xs text-slate-500'
                 }`}
               >
                 <Link2 className="w-4 h-4" /> Method A: External / Google Drive Link
@@ -1040,8 +1069,8 @@ export default function VaultAdminPage() {
                 }}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${
                   addMethod === 'upload'
-                    ? 'bg-[#7c6cff] border-[#7c6cff] text-white'
-                    : 'border-white/10 bg-[#12141a] text-[#9ca3af]'
+                    ? 'bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer border-[#4F46E5] text-white'
+                    : 'border-slate-200 bg-white shadow-xs text-slate-500'
                 }`}
               >
                 <Upload className="w-4 h-4" /> Method B: Upload PDF to Storage
@@ -1050,48 +1079,48 @@ export default function VaultAdminPage() {
 
             <form
               onSubmit={handleSaveResource}
-              className="rounded-xl border border-white/10 bg-[#12141a] p-6 space-y-4"
+              className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-4"
             >
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Title *</label>
+                  <label className="block text-xs text-slate-500 mb-1">Title *</label>
                   <input
                     required
                     value={resForm.title}
                     onChange={(e) => setResForm((p) => ({ ...p, title: e.target.value }))}
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                     placeholder="Enterprise Onboarding SOP"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Slug (auto if blank)</label>
+                  <label className="block text-xs text-slate-500 mb-1">Slug (auto if blank)</label>
                   <input
                     value={resForm.slug}
                     onChange={(e) => setResForm((p) => ({ ...p, slug: e.target.value }))}
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                     placeholder="enterprise-onboarding-sop"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-[#9ca3af] mb-1">Description</label>
+                <label className="block text-xs text-slate-500 mb-1">Description</label>
                 <textarea
                   rows={3}
                   value={resForm.description}
                   onChange={(e) => setResForm((p) => ({ ...p, description: e.target.value }))}
-                  className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   placeholder="Concise summary of what visitors gain from this resource..."
                 />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Category</label>
+                  <label className="block text-xs text-slate-500 mb-1">Category</label>
                   <select
                     value={resForm.category_id}
                     onChange={(e) => setResForm((p) => ({ ...p, category_id: e.target.value }))}
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   >
                     <option value="">Uncategorized</option>
                     {categories.map((c) => (
@@ -1102,13 +1131,13 @@ export default function VaultAdminPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Resource Type</label>
+                  <label className="block text-xs text-slate-500 mb-1">Resource Type</label>
                   <select
                     value={resForm.resource_type}
                     onChange={(e) =>
                       setResForm((p) => ({ ...p, resource_type: e.target.value as VaultResourceType }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   >
                     {Object.entries(RESOURCE_TYPE_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -1120,10 +1149,10 @@ export default function VaultAdminPage() {
               </div>
 
               {addMethod === 'link' ? (
-                <div className="space-y-4 pt-2 border-t border-white/10">
+                <div className="space-y-4 pt-2 border-t border-slate-200">
                   <div className="grid sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs text-[#9ca3af] mb-1">Link Source Type</label>
+                      <label className="block text-xs text-slate-500 mb-1">Link Source Type</label>
                       <select
                         value={resForm.source_type === 'supabase_storage' ? 'external_drive' : resForm.source_type}
                         onChange={(e) =>
@@ -1132,14 +1161,14 @@ export default function VaultAdminPage() {
                             source_type: e.target.value as 'external_drive' | 'external_url',
                           }))
                         }
-                        className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                       >
                         <option value="external_drive">Google Drive</option>
                         <option value="external_url">External PDF / URL</option>
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs text-[#9ca3af] mb-1">
+                      <label className="block text-xs text-slate-500 mb-1">
                         Resource / Google Drive URL *
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -1147,13 +1176,13 @@ export default function VaultAdminPage() {
                           required
                           value={resForm.source_url}
                           onChange={(e) => setResForm((p) => ({ ...p, source_url: e.target.value }))}
-                          className="flex-1 rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                          className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                           placeholder="https://drive.google.com/file/d/.../view"
                         />
                         <button
                           type="button"
                           onClick={() => handleAutoDriveUrls(resForm.source_url)}
-                          className="rounded-lg border border-white/15 px-3 py-2 text-xs hover:bg-white/5 shrink-0"
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-xs hover:bg-slate-100 shrink-0"
                         >
                           Auto-Drive
                         </button>
@@ -1161,74 +1190,74 @@ export default function VaultAdminPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs text-[#9ca3af] mb-1">
+                    <label className="block text-xs text-slate-500 mb-1">
                       Preview URL (optional, auto-derived for Google Drive)
                     </label>
                     <input
                       value={resForm.preview_url}
                       onChange={(e) => setResForm((p) => ({ ...p, preview_url: e.target.value }))}
-                      className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                       placeholder="https://drive.google.com/file/d/.../preview"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3 pt-2 border-t border-white/10">
-                  <label className="block text-xs text-[#9ca3af]">
+                <div className="space-y-3 pt-2 border-t border-slate-200">
+                  <label className="block text-xs text-slate-500">
                     PDF File (max 25 MB) {resForm.storage_path ? `— Current: ${resForm.storage_path}` : '*'}
                   </label>
                   <input
                     type="file"
                     accept="application/pdf"
                     onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-[#9ca3af] file:mr-3 file:rounded-lg file:border-0 file:bg-[#7c6cff]/20 file:px-3 file:py-2 file:text-xs file:font-medium file:text-[#b4abff]"
+                    className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#4F46E5] hover:file:bg-indigo-100 cursor-pointer"
                   />
                 </div>
               )}
 
-              <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+              <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Cover Image URL (optional)</label>
+                  <label className="block text-xs text-slate-500 mb-1">Cover Image URL (optional)</label>
                   <input
                     value={resForm.thumbnail_url}
                     onChange={(e) => setResForm((p) => ({ ...p, thumbnail_url: e.target.value }))}
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                     placeholder="https://..."
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Or Upload Cover Image</label>
+                  <label className="block text-xs text-slate-500 mb-1">Or Upload Cover Image</label>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-[#9ca3af] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                    className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-200 file:px-3 file:py-2 file:text-xs file:font-medium file:text-[#0F172A] hover:file:bg-slate-300 cursor-pointer"
                   />
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+              <div className="grid sm:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Status</label>
+                  <label className="block text-xs text-slate-500 mb-1">Status</label>
                   <select
                     value={resForm.status}
                     onChange={(e) =>
                       setResForm((p) => ({ ...p, status: e.target.value as VaultStatus }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-[#9ca3af] mb-1">Visibility</label>
+                  <label className="block text-xs text-slate-500 mb-1">Visibility</label>
                   <select
                     value={resForm.visibility}
                     onChange={(e) =>
                       setResForm((p) => ({ ...p, visibility: e.target.value as VaultVisibility }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                   >
                     <option value="public">Public</option>
                     <option value="private">Private (Admin Only)</option>
@@ -1248,7 +1277,7 @@ export default function VaultAdminPage() {
               <button
                 type="submit"
                 disabled={savingRes}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#7c6cff] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {savingRes ? 'Saving...' : resForm.id ? 'Update Resource' : 'Save Resource'}
@@ -1262,13 +1291,13 @@ export default function VaultAdminPage() {
           <div className="space-y-5 max-w-3xl">
             <div>
               <h2 className="text-2xl font-semibold">Featured Content</h2>
-              <p className="text-sm text-[#9ca3af]">
+              <p className="text-sm text-slate-500">
                 Reorder resources pinned to the top of the public Vault.
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#12141a] divide-y divide-white/10">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-200">
               {featuredResources.length === 0 ? (
-                <p className="p-6 text-sm text-[#9ca3af]">
+                <p className="p-6 text-sm text-slate-500">
                   No resources are marked as featured yet. Toggle the star icon in Manage Resources.
                 </p>
               ) : (
@@ -1278,7 +1307,7 @@ export default function VaultAdminPage() {
                       <p className="font-medium text-sm">
                         #{idx + 1} · {r.title}
                       </p>
-                      <p className="text-xs text-[#9ca3af]">
+                      <p className="text-xs text-slate-500">
                         {r.status} · {r.visibility}
                       </p>
                     </div>
@@ -1287,7 +1316,7 @@ export default function VaultAdminPage() {
                         type="button"
                         disabled={idx === 0}
                         onClick={() => handleMoveFeatured(idx, -1)}
-                        className="p-1.5 rounded border border-white/10 disabled:opacity-30 hover:bg-white/5"
+                        className="p-1.5 rounded border border-slate-200 disabled:opacity-30 hover:bg-slate-100"
                       >
                         <ArrowUp className="w-4 h-4" />
                       </button>
@@ -1295,7 +1324,7 @@ export default function VaultAdminPage() {
                         type="button"
                         disabled={idx === featuredResources.length - 1}
                         onClick={() => handleMoveFeatured(idx, 1)}
-                        className="p-1.5 rounded border border-white/10 disabled:opacity-30 hover:bg-white/5"
+                        className="p-1.5 rounded border border-slate-200 disabled:opacity-30 hover:bg-slate-100"
                       >
                         <ArrowDown className="w-4 h-4" />
                       </button>
@@ -1316,7 +1345,7 @@ export default function VaultAdminPage() {
               {/* Path Form */}
               <form
                 onSubmit={handleSavePath}
-                className="rounded-xl border border-white/10 bg-[#12141a] p-5 space-y-3"
+                className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-semibold">
@@ -1326,7 +1355,7 @@ export default function VaultAdminPage() {
                     <button
                       type="button"
                       onClick={() => setPathForm(EMPTY_PATH_FORM)}
-                      className="text-xs text-[#9ca3af] underline"
+                      className="text-xs text-slate-500 underline"
                     >
                       Cancel
                     </button>
@@ -1337,14 +1366,14 @@ export default function VaultAdminPage() {
                   value={pathForm.title}
                   onChange={(e) => setPathForm((p) => ({ ...p, title: e.target.value }))}
                   placeholder="Path Title (e.g., AI Workflow Foundations)"
-                  className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 />
                 <textarea
                   rows={2}
                   value={pathForm.description}
                   onChange={(e) => setPathForm((p) => ({ ...p, description: e.target.value }))}
                   placeholder="Path description..."
-                  className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <select
@@ -1352,7 +1381,7 @@ export default function VaultAdminPage() {
                     onChange={(e) =>
                       setPathForm((p) => ({ ...p, difficulty: e.target.value as VaultDifficulty }))
                     }
-                    className="rounded-lg border border-white/10 bg-[#08090a] px-2.5 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
                   >
                     <option value="Beginner">Beginner</option>
                     <option value="Intermediate">Intermediate</option>
@@ -1363,7 +1392,7 @@ export default function VaultAdminPage() {
                     onChange={(e) =>
                       setPathForm((p) => ({ ...p, status: e.target.value as VaultStatus }))
                     }
-                    className="rounded-lg border border-white/10 bg-[#08090a] px-2.5 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
@@ -1375,27 +1404,27 @@ export default function VaultAdminPage() {
                       setPathForm((p) => ({ ...p, sort_order: Number(e.target.value) }))
                     }
                     placeholder="Order"
-                    className="rounded-lg border border-white/10 bg-[#08090a] px-2.5 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={savingLearning}
-                  className="rounded-lg bg-[#7c6cff] px-4 py-2 text-sm font-medium text-white"
+                  className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-sm font-medium text-white"
                 >
                   {pathForm.id ? 'Update Path' : 'Create Path'}
                 </button>
               </form>
 
               {/* Existing Paths */}
-              <div className="rounded-xl border border-white/10 bg-[#12141a] p-5 space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3">
                 <h3 className="text-base font-semibold">Learning Paths ({paths.length})</h3>
-                <div className="divide-y divide-white/10 max-h-64 overflow-y-auto">
+                <div className="divide-y divide-slate-200 max-h-64 overflow-y-auto">
                   {paths.map((p) => (
                     <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{p.title}</p>
-                        <p className="text-xs text-[#9ca3af]">
+                        <p className="text-xs text-slate-500">
                           {p.difficulty} · {p.status}
                         </p>
                       </div>
@@ -1414,7 +1443,7 @@ export default function VaultAdminPage() {
                               sort_order: p.sort_order,
                             })
                           }
-                          className="text-xs text-[#7c6cff]"
+                          className="text-xs text-[#4F46E5]"
                         >
                           Edit
                         </button>
@@ -1426,14 +1455,14 @@ export default function VaultAdminPage() {
                             await loadAll();
                             flash('ok', 'Learning path deleted.');
                           }}
-                          className="text-xs text-red-400"
+                          className="text-xs text-rose-600"
                         >
                           Delete
                         </button>
                       </div>
                     </div>
                   ))}
-                  {paths.length === 0 && <p className="text-xs text-[#9ca3af]">No paths yet.</p>}
+                  {paths.length === 0 && <p className="text-xs text-slate-500">No paths yet.</p>}
                 </div>
               </div>
             </div>
@@ -1441,7 +1470,7 @@ export default function VaultAdminPage() {
             {/* Lesson Form */}
             <form
               onSubmit={handleSaveLesson}
-              className="rounded-xl border border-white/10 bg-[#12141a] p-6 space-y-4"
+              className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold">
@@ -1451,7 +1480,7 @@ export default function VaultAdminPage() {
                   <button
                     type="button"
                     onClick={() => setLessonForm(EMPTY_LESSON_FORM)}
-                    className="text-xs text-[#9ca3af] underline"
+                    className="text-xs text-slate-500 underline"
                   >
                     Cancel Edit
                   </button>
@@ -1464,14 +1493,14 @@ export default function VaultAdminPage() {
                   value={lessonForm.title}
                   onChange={(e) => setLessonForm((p) => ({ ...p, title: e.target.value }))}
                   placeholder="Lesson Title *"
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 />
                 <select
                   value={lessonForm.learning_path_id}
                   onChange={(e) =>
                     setLessonForm((p) => ({ ...p, learning_path_id: e.target.value }))
                   }
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 >
                   <option value="">Standalone Lesson (No Path)</option>
                   {paths.map((p) => (
@@ -1488,7 +1517,7 @@ export default function VaultAdminPage() {
                   onChange={(e) =>
                     setLessonForm((p) => ({ ...p, lesson_type: e.target.value as VaultLessonType }))
                   }
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 >
                   <option value="article">Article</option>
                   <option value="video">Video</option>
@@ -1500,7 +1529,7 @@ export default function VaultAdminPage() {
                   onChange={(e) =>
                     setLessonForm((p) => ({ ...p, difficulty: e.target.value as VaultDifficulty }))
                   }
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 >
                   <option value="Beginner">Beginner</option>
                   <option value="Intermediate">Intermediate</option>
@@ -1514,14 +1543,14 @@ export default function VaultAdminPage() {
                     setLessonForm((p) => ({ ...p, estimated_minutes: Number(e.target.value) }))
                   }
                   placeholder="Minutes"
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 />
                 <select
                   value={lessonForm.status}
                   onChange={(e) =>
                     setLessonForm((p) => ({ ...p, status: e.target.value as VaultStatus }))
                   }
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 >
                   <option value="draft">Draft</option>
                   <option value="published">Published</option>
@@ -1533,14 +1562,14 @@ export default function VaultAdminPage() {
                   value={lessonForm.video_url}
                   onChange={(e) => setLessonForm((p) => ({ ...p, video_url: e.target.value }))}
                   placeholder="External Video URL (optional)"
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 />
                 <select
                   value={lessonForm.pdf_resource_id}
                   onChange={(e) =>
                     setLessonForm((p) => ({ ...p, pdf_resource_id: e.target.value }))
                   }
-                  className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                 >
                   <option value="">Attach PDF Resource (optional)</option>
                   {resources.map((r) => (
@@ -1555,32 +1584,32 @@ export default function VaultAdminPage() {
                 value={lessonForm.description}
                 onChange={(e) => setLessonForm((p) => ({ ...p, description: e.target.value }))}
                 placeholder="Short summary..."
-                className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <textarea
                 rows={5}
                 value={lessonForm.content}
                 onChange={(e) => setLessonForm((p) => ({ ...p, content: e.target.value }))}
                 placeholder="Lesson article content / step-by-step instructions..."
-                className="w-full rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm font-mono"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono"
               />
               <button
                 type="submit"
                 disabled={savingLearning}
-                className="rounded-lg bg-[#7c6cff] px-5 py-2.5 text-sm font-medium text-white"
+                className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-5 py-2.5 text-sm font-medium text-white"
               >
                 {lessonForm.id ? 'Update Lesson' : 'Save Lesson'}
               </button>
             </form>
 
-            <div className="rounded-xl border border-white/10 bg-[#12141a] p-5">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5">
               <h3 className="text-base font-semibold mb-3">All Lessons ({lessons.length})</h3>
-              <div className="divide-y divide-white/10">
+              <div className="divide-y divide-slate-200">
                 {lessons.map((l) => (
                   <div key={l.id} className="py-3 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-medium">{l.title}</p>
-                      <p className="text-xs text-[#9ca3af]">
+                      <p className="text-xs text-slate-500">
                         {l.lesson_type} · {l.difficulty} · {l.estimated_minutes} min · {l.status}
                       </p>
                     </div>
@@ -1604,7 +1633,7 @@ export default function VaultAdminPage() {
                             sort_order: l.sort_order,
                           })
                         }
-                        className="text-xs text-[#7c6cff]"
+                        className="text-xs text-[#4F46E5]"
                       >
                         Edit
                       </button>
@@ -1616,7 +1645,7 @@ export default function VaultAdminPage() {
                           await loadAll();
                           flash('ok', 'Lesson deleted.');
                         }}
-                        className="text-xs text-red-400"
+                        className="text-xs text-rose-600"
                       >
                         Delete
                       </button>
@@ -1624,7 +1653,7 @@ export default function VaultAdminPage() {
                   </div>
                 ))}
                 {lessons.length === 0 && (
-                  <p className="text-sm text-[#9ca3af]">No lessons created yet.</p>
+                  <p className="text-sm text-slate-500">No lessons created yet.</p>
                 )}
               </div>
             </div>
@@ -1637,42 +1666,42 @@ export default function VaultAdminPage() {
             <h2 className="text-2xl font-semibold">Categories</h2>
             <form
               onSubmit={handleCreateCategory}
-              className="rounded-xl border border-white/10 bg-[#12141a] p-5 grid sm:grid-cols-3 gap-3"
+              className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 grid sm:grid-cols-3 gap-3"
             >
               <input
                 required
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
                 placeholder="Category name"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <input
                 value={catDesc}
                 onChange={(e) => setCatDesc(e.target.value)}
                 placeholder="Short description"
-                className="rounded-lg border border-white/10 bg-[#08090a] px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[#7c6cff] px-4 py-2 text-sm font-medium text-white"
+                className="rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer px-4 py-2 text-sm font-medium text-white"
               >
                 Add Category
               </button>
             </form>
 
-            <div className="rounded-xl border border-white/10 bg-[#12141a] divide-y divide-white/10">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-200">
               {categories.map((c) => (
                 <div key={c.id} className="p-4 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-medium">{c.name}</p>
-                    <p className="text-xs text-[#9ca3af]">
+                    <p className="text-xs text-slate-500">
                       /{c.slug} {c.description ? `· ${c.description}` : ''}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDeleteCategory(c)}
-                    className="text-xs text-red-400 hover:text-red-300"
+                    className="text-xs text-rose-600 hover:text-rose-700"
                   >
                     Delete
                   </button>
@@ -1686,23 +1715,23 @@ export default function VaultAdminPage() {
         {activeTab === 'settings' && (
           <div className="space-y-5 max-w-2xl">
             <h2 className="text-2xl font-semibold">Vault Settings</h2>
-            <div className="rounded-xl border border-white/10 bg-[#12141a] p-6 space-y-3 text-sm">
-              <div className="flex justify-between py-2 border-b border-white/10">
-                <span className="text-[#9ca3af]">Signed-in Vault Admin</span>
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-3 text-sm">
+              <div className="flex justify-between py-2 border-b border-slate-200">
+                <span className="text-slate-500">Signed-in Vault Admin</span>
                 <span>{admin?.email}</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/10">
-                <span className="text-[#9ca3af]">Role</span>
-                <span className="uppercase text-xs tracking-wider text-[#7c6cff] font-semibold">
+              <div className="flex justify-between py-2 border-b border-slate-200">
+                <span className="text-slate-500">Role</span>
+                <span className="uppercase text-xs tracking-wider text-[#4F46E5] font-semibold">
                   {admin?.role}
                 </span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/10">
-                <span className="text-[#9ca3af]">Storage Bucket</span>
+              <div className="flex justify-between py-2 border-b border-slate-200">
+                <span className="text-slate-500">Storage Bucket</span>
                 <span>vault-files (25 MB limit, public/ vs private/)</span>
               </div>
               <div className="flex justify-between py-2">
-                <span className="text-[#9ca3af]">Public Registration</span>
+                <span className="text-slate-500">Public Registration</span>
                 <span>Disabled (admin accounts provisioned in Supabase)</span>
               </div>
             </div>

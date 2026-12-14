@@ -39,6 +39,14 @@ export default function VaultCourseDetailPage() {
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  const [couponInput, setCouponInput] = useState('');
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountPaise: number;
+    finalPaise: number;
+  } | null>(null);
+
   const load = async () => {
     if (!slug) return;
     setLoading(true);
@@ -66,6 +74,30 @@ export default function VaultCourseDetailPage() {
     load();
   }, [slug]);
 
+  const handleApplyCoupon = async () => {
+    if (!course || !couponInput.trim()) return;
+    setErrorMsg('');
+    setStatusMsg('');
+    setCheckingCoupon(true);
+    try {
+      const res = await academyService.validateCoupon(course.id, couponInput.trim());
+      setAppliedCoupon({
+        code: res.code,
+        discountPaise: res.discountPaise,
+        finalPaise: res.finalPaise,
+      });
+      setCouponInput(res.code);
+      setStatusMsg(
+        `Coupon ${res.code} applied! You save ₹${Math.round(res.discountPaise / 100).toLocaleString('en-IN')}.`
+      );
+    } catch (err: any) {
+      setAppliedCoupon(null);
+      setErrorMsg(toUserFriendlyError(err, 'Invalid or expired coupon code.'));
+    } finally {
+      setCheckingCoupon(false);
+    }
+  };
+
   const handleBuyCourse = async () => {
     if (!course) return;
     setErrorMsg('');
@@ -78,12 +110,23 @@ export default function VaultCourseDetailPage() {
 
     setBuying(true);
     try {
+      const orderData = await academyService.createRazorpayOrder(
+        course.id,
+        appliedCoupon?.code || ''
+      );
+
+      if (orderData.freeUnlock) {
+        setEnrolled(true);
+        setStatusMsg('Coupon redeemed! Unlocking course...');
+        setBuying(false);
+        window.setTimeout(() => navigate(`/vault/my-learning/${course.slug}`), 800);
+        return;
+      }
+
       const scriptLoaded = await loadRazorpayCheckoutScript();
       if (!scriptLoaded || !(window as any).Razorpay) {
         throw new Error('Could not load Razorpay Checkout script.');
       }
-
-      const orderData = await academyService.createRazorpayOrder(course.id);
 
       const options = {
         key: orderData.razorpayKeyId,
@@ -196,9 +239,56 @@ export default function VaultCourseDetailPage() {
               <img src={course.thumbnail_url} alt={course.title} className="w-full aspect-[16/9] object-cover rounded-xl" />
             )}
             <div className="flex items-baseline justify-between">
-              <span className="text-3xl font-bold">₹{Number(course.price_inr).toLocaleString('en-IN')}</span>
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-3xl font-bold">
+                  ₹
+                  {(appliedCoupon
+                    ? Math.round(appliedCoupon.finalPaise / 100)
+                    : Number(course.price_inr)
+                  ).toLocaleString('en-IN')}
+                </span>
+                {appliedCoupon && (
+                  <span className="text-sm text-[var(--fx-mu)] line-through">
+                    ₹{Number(course.price_inr).toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
               <span className="text-xs text-[var(--fx-mu)]">INR · Full access</span>
             </div>
+
+            {!enrolled && (
+              <div className="flex gap-2">
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Have a coupon code?"
+                  disabled={Boolean(appliedCoupon)}
+                  className="flex-1 min-w-0 rounded-xl border border-[var(--fx-line)] bg-[var(--fx-bg)] px-3 py-2 text-xs font-mono uppercase text-[var(--fx-tx)] outline-none focus:border-[#7c6cff]"
+                />
+                {appliedCoupon ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponInput('');
+                      setStatusMsg('');
+                    }}
+                    className="rounded-xl border border-[var(--fx-line)] px-3 py-2 text-xs text-[var(--fx-mu)] hover:text-[var(--fx-tx)] cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={checkingCoupon || !couponInput.trim()}
+                    onClick={handleApplyCoupon}
+                    className="rounded-xl border border-[var(--fx-line)] bg-[var(--fx-s2)] px-3.5 py-2 text-xs font-medium text-[var(--fx-tx)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  >
+                    {checkingCoupon ? '...' : 'Apply'}
+                  </button>
+                )}
+              </div>
+            )}
 
             {statusMsg && <p className="text-xs text-emerald-400">{statusMsg}</p>}
             {errorMsg && <p className="text-xs text-red-400">{errorMsg}</p>}

@@ -149,6 +149,11 @@ async function runTests() {
     { method: 'POST', url: '/api/academy/admin/refund', body: '{}', expected: 401 },
     { method: 'POST', url: '/api/academy/admin/enroll', body: '{}', expected: 401 },
     { method: 'POST', url: '/api/academy/admin/delete-user', body: '{}', expected: 401 },
+    { method: 'POST', url: '/api/academy/admin/toggle-enrollment', body: '{}', expected: 401 },
+    { method: 'POST', url: '/api/academy/admin/delete-enrollment', body: '{}', expected: 401 },
+    { method: 'POST', url: '/api/academy/admin/coupons', body: '{}', expected: 401 },
+    { method: 'POST', url: '/api/academy/admin/delete-coupon', body: '{}', expected: 401 },
+    { method: 'POST', url: '/api/academy/validate-coupon', body: '{}', expected: 400 },
     { method: 'POST', url: '/api/academy/razorpay-webhook', body: '{"event":"order.paid"}', expected: 400 },
   ];
 

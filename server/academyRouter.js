@@ -14,6 +14,7 @@ import {
 } from './googleDrive.js';
 import {
   createCourseOrder,
+  evaluateCouponForCourse,
   getRazorpayClient,
   processRazorpayWebhook,
   verifyAndUnlockCourse,
@@ -407,8 +408,48 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
   }
 
   // -------------------------------------------------------------------
-  // 5. RAZORPAY ORDERS, VERIFICATION & ADMIN REFUNDS
+  // 5. COUPONS, RAZORPAY ORDERS, VERIFICATION & ADMIN REFUNDS
   // -------------------------------------------------------------------
+  if (pathname === '/api/academy/validate-coupon' && req.method === 'POST') {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`coupon:${ip}`);
+    if (!rl.allowed) return json(res, 429, { error: 'Too many coupon attempts. Try again shortly.' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { courseId, couponCode } = bodyResult.data;
+    if (!courseId || !couponCode) {
+      return json(res, 400, { error: 'courseId and couponCode are required.' });
+    }
+
+    const { data: course } = await supabase
+      .from('academy_courses')
+      .select('id, price_inr, price_paise, status')
+      .eq('id', courseId)
+      .maybeSingle();
+
+    if (!course || course.status !== 'published') {
+      return json(res, 404, { error: 'Course not available.' });
+    }
+
+    const basePaise = Number(course.price_paise || Math.round(Number(course.price_inr) * 100));
+    const evalRes = await evaluateCouponForCourse({ supabase, couponCode, courseId: course.id, basePaise });
+    if (!evalRes.valid) {
+      recordFailedAttempt(`coupon:${ip}`);
+      return json(res, 400, { error: evalRes.error });
+    }
+
+    return json(res, 200, {
+      valid: true,
+      code: evalRes.code,
+      discountType: evalRes.discountType,
+      discountValue: evalRes.discountValue,
+      basePaise: evalRes.basePaise,
+      discountPaise: evalRes.discountPaise,
+      finalPaise: evalRes.finalPaise,
+    });
+  }
+
   if (pathname === '/api/academy/create-razorpay-order' && req.method === 'POST') {
     const ip = getClientIp(req);
     const rl = checkRateLimit(`order:${ip}`);
@@ -419,13 +460,13 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
 
     const bodyResult = await parseJsonBody(req);
     if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
-    const { courseId } = bodyResult.data;
+    const { courseId, couponCode } = bodyResult.data;
     if (!courseId || typeof courseId !== 'string') {
       return json(res, 400, { error: 'courseId is required.' });
     }
 
     try {
-      const result = await createCourseOrder({ user, courseId });
+      const result = await createCourseOrder({ user, courseId, couponCode: couponCode || '' });
       if (result.statusCode >= 400) recordFailedAttempt(`order:${ip}`);
       return json(res, result.statusCode, result.body);
     } catch (err) {
@@ -904,12 +945,165 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
     return json(res, 200, { deleted: true, userId });
   }
 
+  // Admin: Activate or deactivate an existing course enrollment
+  if (pathname === '/api/academy/admin/toggle-enrollment' && req.method === 'POST') {
+    const admin = await validateSessionFromRequest(req);
+    if (!admin) return json(res, 401, { error: 'Unauthorized' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { enrollmentId, status, reason } = bodyResult.data;
+    if (!enrollmentId || !['active', 'revoked'].includes(status)) {
+      return json(res, 400, { error: 'Valid enrollmentId and status (active | revoked) are required.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data, error } = await supabase
+      .from('academy_enrollments')
+      .update({
+        status,
+        revoked_reason: status === 'revoked' ? String(reason || 'Deactivated by admin') : '',
+        revoked_at: status === 'revoked' ? nowIso : null,
+        revoked_by: status === 'revoked' ? admin.id : null,
+        unlocked_at: status === 'active' ? nowIso : undefined,
+        updated_at: nowIso,
+      })
+      .eq('id', enrollmentId)
+      .select()
+      .single();
+
+    if (error || !data) return json(res, 404, { error: error?.message || 'Enrollment not found.' });
+    await supabase.from('academy_audit_logs').insert([
+      {
+        actor_id: admin.id,
+        action: status === 'active' ? 'admin_activate_enrollment' : 'admin_deactivate_enrollment',
+        entity_type: 'academy_enrollment',
+        entity_id: enrollmentId,
+        details: { status, user_id: data.user_id, course_id: data.course_id },
+      },
+    ]);
+    return json(res, 200, { enrollment: data });
+  }
+
+  // Admin: Permanently delete a student's course enrollment (cascades lesson progress & submissions)
+  if (pathname === '/api/academy/admin/delete-enrollment' && req.method === 'POST') {
+    const admin = await validateSessionFromRequest(req);
+    if (!admin) return json(res, 401, { error: 'Unauthorized' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { enrollmentId } = bodyResult.data;
+    if (!enrollmentId || typeof enrollmentId !== 'string') {
+      return json(res, 400, { error: 'enrollmentId is required.' });
+    }
+
+    const { data: existing } = await supabase
+      .from('academy_enrollments')
+      .select('id, user_id, course_id')
+      .eq('id', enrollmentId)
+      .maybeSingle();
+    if (!existing) return json(res, 404, { error: 'Enrollment not found.' });
+
+    const { error } = await supabase.from('academy_enrollments').delete().eq('id', enrollmentId);
+    if (error) return json(res, 500, { error: error.message });
+
+    await supabase.from('academy_audit_logs').insert([
+      {
+        actor_id: admin.id,
+        action: 'admin_delete_enrollment',
+        entity_type: 'academy_enrollment',
+        entity_id: enrollmentId,
+        details: { user_id: existing.user_id, course_id: existing.course_id },
+      },
+    ]);
+    return json(res, 200, { deleted: true, enrollmentId });
+  }
+
+  // Admin: Create or update coupon code
+  if (pathname === '/api/academy/admin/coupons' && req.method === 'POST') {
+    const admin = await validateSessionFromRequest(req);
+    if (!admin) return json(res, 401, { error: 'Unauthorized' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { id, code, discount_type, discount_value, course_id, max_uses, expires_at, is_active } = bodyResult.data;
+
+    // Quick toggle mode when only id + is_active is sent
+    if (id && code === undefined && typeof is_active === 'boolean') {
+      const { data, error } = await supabase
+        .from('academy_coupons')
+        .update({ is_active, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error || !data) return json(res, 404, { error: error?.message || 'Coupon not found.' });
+      return json(res, 200, { coupon: data });
+    }
+
+    const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (cleanCode.length < 3) {
+      return json(res, 400, { error: 'Coupon code must be at least 3 letters/numbers (A-Z, 0-9, -, _).' });
+    }
+    if (!['percent', 'fixed'].includes(discount_type)) {
+      return json(res, 400, { error: 'discount_type must be percent or fixed.' });
+    }
+    const val = Math.round(Number(discount_value));
+    if (!Number.isFinite(val) || val <= 0 || (discount_type === 'percent' && val > 100)) {
+      return json(res, 400, {
+        error: discount_type === 'percent' ? 'Percent discount must be 1 to 100.' : 'Fixed discount must be > 0 INR.',
+      });
+    }
+    const parsedMax = max_uses ? Math.round(Number(max_uses)) : null;
+    if (parsedMax !== null && (!Number.isFinite(parsedMax) || parsedMax <= 0)) {
+      return json(res, 400, { error: 'max_uses must be empty or > 0.' });
+    }
+
+    const payload = {
+      code: cleanCode,
+      discount_type,
+      discount_value: val,
+      course_id: course_id || null,
+      max_uses: parsedMax,
+      expires_at: expires_at ? new Date(expires_at).toISOString() : null,
+      is_active: is_active !== false,
+      updated_at: new Date().toISOString(),
+    };
+
+    const query = id
+      ? supabase.from('academy_coupons').update(payload).eq('id', id).select().single()
+      : supabase.from('academy_coupons').insert([{ ...payload, created_by: admin.id }]).select().single();
+
+    const { data, error } = await query;
+    if (error) {
+      const dup = /unique|duplicate/i.test(error.message || '');
+      return json(res, dup ? 409 : 500, { error: dup ? `Coupon code "${cleanCode}" already exists.` : error.message });
+    }
+    return json(res, 200, { coupon: data });
+  }
+
+  // Admin: Delete coupon code
+  if (pathname === '/api/academy/admin/delete-coupon' && req.method === 'POST') {
+    const admin = await validateSessionFromRequest(req);
+    if (!admin) return json(res, 401, { error: 'Unauthorized' });
+
+    const bodyResult = await parseJsonBody(req);
+    if (!bodyResult.ok) return json(res, bodyResult.statusCode, { error: bodyResult.error });
+    const { couponId } = bodyResult.data;
+    if (!couponId || typeof couponId !== 'string') {
+      return json(res, 400, { error: 'couponId is required.' });
+    }
+
+    const { error } = await supabase.from('academy_coupons').delete().eq('id', couponId);
+    if (error) return json(res, 500, { error: error.message });
+    return json(res, 200, { deleted: true, couponId });
+  }
+
   // Admin: Students & Payments & Enrollments enriched view
   if (pathname === '/api/academy/admin/overview' && req.method === 'GET') {
     const admin = await validateSessionFromRequest(req);
     if (!admin) return json(res, 401, { error: 'Unauthorized' });
 
-    const [coursesRes, enrollRes, ordersRes, subsRes, certsRes, refundsRes, profilesRes] =
+    const [coursesRes, enrollRes, ordersRes, subsRes, certsRes, refundsRes, profilesRes, couponsRes] =
       await Promise.all([
         supabase.from('academy_courses').select('*').order('created_at', { ascending: false }),
         supabase.from('academy_enrollments').select('*').order('created_at', { ascending: false }),
@@ -921,6 +1115,7 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
           .from('profiles')
           .select('id, full_name, email, role, is_active, created_at')
           .order('created_at', { ascending: false }),
+        supabase.from('academy_coupons').select('*').order('created_at', { ascending: false }),
       ]);
 
     return json(res, 200, {
@@ -931,6 +1126,7 @@ export async function handleAcademyRequest(req, res, pathname, url, parseJsonBod
       certificates: certsRes.data || [],
       refunds: refundsRes.data || [],
       students: profilesRes.data || [],
+      coupons: couponsRes.data || [],
     });
   }
 
