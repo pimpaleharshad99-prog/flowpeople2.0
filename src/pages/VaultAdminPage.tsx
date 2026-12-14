@@ -17,6 +17,7 @@ import {
   FolderCheck,
   GraduationCap,
   HardDrive,
+  Menu,
   Pencil,
   Plus,
   Search,
@@ -26,6 +27,7 @@ import {
   Trash2,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import AcademyAdminPanel, { AcademyAdminTab } from '../components/academy/AcademyAdminPanel';
 import { Lead } from '../lib/database';
@@ -147,6 +149,7 @@ export default function VaultAdminPage() {
   const [admin, setAdmin] = useState<VaultAdminUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [categories, setCategories] = useState<VaultCategory[]>([]);
   const [resources, setResources] = useState<VaultResource[]>([]);
@@ -579,18 +582,18 @@ export default function VaultAdminPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F8FAFC] text-[#0F172A] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-68 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white p-5 flex flex-col justify-between shadow-xs">
+      <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white p-4 sm:p-5 flex flex-col justify-between shadow-sm lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
         <div>
-          <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
             <div>
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#4F46E5] font-bold">
                 Fluxora Studio
               </p>
               <h1 className="text-lg font-bold text-[#0F172A] mt-0.5">Admin Workspace</h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Link
                 to="/admin"
                 className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-indigo-50 hover:text-[#4F46E5] hover:border-indigo-200 transition"
@@ -605,10 +608,18 @@ export default function VaultAdminPage() {
               >
                 Live <ExternalLink className="w-3 h-3" />
               </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label="Toggle navigation menu"
+                className="lg:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
             </div>
           </div>
 
-          <nav className="space-y-5">
+          <nav className={`${mobileMenuOpen ? 'block mt-4' : 'hidden'} lg:block lg:mt-5 space-y-5`}>
             {NAV_GROUPS.map((group) => (
               <div key={group.heading}>
                 <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -621,10 +632,13 @@ export default function VaultAdminPage() {
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setActiveTab(id)}
+                        onClick={() => {
+                          setActiveTab(id);
+                          setMobileMenuOpen(false);
+                        }}
                         className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-left cursor-pointer ${
                           active
-                            ? 'bg-[#4F46E5] text-white shadow-xs'
+                            ? 'bg-[#4F46E5] text-white shadow-sm'
                             : 'text-slate-600 hover:text-[#0F172A] hover:bg-slate-100'
                         }`}
                       >
@@ -639,7 +653,7 @@ export default function VaultAdminPage() {
           </nav>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-2">
+        <div className={`${mobileMenuOpen ? 'flex' : 'hidden'} lg:flex mt-6 pt-4 border-t border-slate-200 items-center justify-between gap-2`}>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#0F172A] truncate">{admin?.fullName}</p>
             <p className="text-[11px] text-slate-500 truncate">{admin?.email}</p>
@@ -656,10 +670,10 @@ export default function VaultAdminPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-6xl">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl">
         {notice && (
           <div
-            className={`mb-5 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between shadow-xs ${
+            className={`mb-5 px-4 py-3 rounded-xl border text-sm font-medium flex items-center justify-between shadow-sm ${
               notice.type === 'ok'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -703,14 +717,14 @@ export default function VaultAdminPage() {
                 { label: 'Total Leads', value: leads.length },
                 { label: 'New Inquiries', value: leads.filter((l) => l.status === 'new').length },
               ].map((m) => (
-                <div key={m.label} className="rounded-xl border border-slate-200 bg-white shadow-xs p-5">
+                <div key={m.label} className="rounded-xl border border-slate-200 bg-white shadow-sm p-5">
                   <p className="text-xs text-slate-500">{m.label}</p>
                   <p className="text-2xl font-semibold mt-1">{loadingData ? '—' : m.value}</p>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-5">
               <h3 className="text-sm font-semibold mb-3">Recently Added Resources</h3>
               {resources.length === 0 ? (
                 <p className="text-sm text-slate-500">No resources created yet.</p>
@@ -752,7 +766,7 @@ export default function VaultAdminPage() {
               <button
                 type="button"
                 onClick={loadAll}
-                className="rounded-lg border border-slate-200 bg-white shadow-xs px-3.5 py-2 text-xs font-medium hover:bg-slate-100"
+                className="rounded-lg border border-slate-200 bg-white shadow-sm px-3.5 py-2 text-xs font-medium hover:bg-slate-100"
               >
                 Refresh Leads
               </button>
@@ -765,13 +779,13 @@ export default function VaultAdminPage() {
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
                   placeholder="Search by name, email, company, or message..."
-                  className="w-full rounded-lg border border-slate-200 bg-white shadow-xs pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full rounded-lg border border-slate-200 bg-white shadow-sm pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F46E5]"
                 />
               </div>
               <select
                 value={leadStatusFilter}
                 onChange={(e) => setLeadStatusFilter(e.target.value as 'all' | Lead['status'])}
-                className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-white shadow-sm px-3 py-2 text-sm"
               >
                 <option value="all">All Statuses ({leads.length})</option>
                 <option value="new">New</option>
@@ -786,7 +800,7 @@ export default function VaultAdminPage() {
               {filteredLeads.map((lead) => (
                 <div
                   key={lead.id}
-                  className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3"
+                  className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1 min-w-0">
@@ -862,7 +876,7 @@ export default function VaultAdminPage() {
               ))}
 
               {filteredLeads.length === 0 && (
-                <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-8 text-center text-sm text-slate-500">
+                <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-8 text-center text-sm text-slate-500">
                   No inquiries match your current filter.
                 </div>
               )}
@@ -894,13 +908,13 @@ export default function VaultAdminPage() {
                   value={resSearch}
                   onChange={(e) => setResSearch(e.target.value)}
                   placeholder="Search resources by title or slug..."
-                  className="w-full rounded-lg border border-slate-200 bg-white shadow-xs pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full rounded-lg border border-slate-200 bg-white shadow-sm pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#4F46E5]"
                 />
               </div>
               <select
                 value={resStatusFilter}
                 onChange={(e) => setResStatusFilter(e.target.value as 'all' | VaultStatus)}
-                className="rounded-lg border border-slate-200 bg-white shadow-xs px-3 py-2 text-sm"
+                className="rounded-lg border border-slate-200 bg-white shadow-sm px-3 py-2 text-sm"
               >
                 <option value="all">All Statuses</option>
                 <option value="published">Published</option>
@@ -908,7 +922,7 @@ export default function VaultAdminPage() {
               </select>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-x-auto">
               <table className="w-full min-w-[680px] text-sm text-left">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
@@ -1056,7 +1070,7 @@ export default function VaultAdminPage() {
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${
                   addMethod === 'link'
                     ? 'bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer border-[#4F46E5] text-white'
-                    : 'border-slate-200 bg-white shadow-xs text-slate-500'
+                    : 'border-slate-200 bg-white shadow-sm text-slate-500'
                 }`}
               >
                 <Link2 className="w-4 h-4" /> Method A: External / Google Drive Link
@@ -1070,7 +1084,7 @@ export default function VaultAdminPage() {
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border ${
                   addMethod === 'upload'
                     ? 'bg-[#4F46E5] hover:bg-[#4338CA] cursor-pointer border-[#4F46E5] text-white'
-                    : 'border-slate-200 bg-white shadow-xs text-slate-500'
+                    : 'border-slate-200 bg-white shadow-sm text-slate-500'
                 }`}
               >
                 <Upload className="w-4 h-4" /> Method B: Upload PDF to Storage
@@ -1079,7 +1093,7 @@ export default function VaultAdminPage() {
 
             <form
               onSubmit={handleSaveResource}
-              className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-4"
+              className="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4"
             >
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
@@ -1295,7 +1309,7 @@ export default function VaultAdminPage() {
                 Reorder resources pinned to the top of the public Vault.
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-200">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-200">
               {featuredResources.length === 0 ? (
                 <p className="p-6 text-sm text-slate-500">
                   No resources are marked as featured yet. Toggle the star icon in Manage Resources.
@@ -1345,7 +1359,7 @@ export default function VaultAdminPage() {
               {/* Path Form */}
               <form
                 onSubmit={handleSavePath}
-                className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3"
+                className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-semibold">
@@ -1417,7 +1431,7 @@ export default function VaultAdminPage() {
               </form>
 
               {/* Existing Paths */}
-              <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 space-y-3">
                 <h3 className="text-base font-semibold">Learning Paths ({paths.length})</h3>
                 <div className="divide-y divide-slate-200 max-h-64 overflow-y-auto">
                   {paths.map((p) => (
@@ -1470,7 +1484,7 @@ export default function VaultAdminPage() {
             {/* Lesson Form */}
             <form
               onSubmit={handleSaveLesson}
-              className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-4"
+              className="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold">
@@ -1602,7 +1616,7 @@ export default function VaultAdminPage() {
               </button>
             </form>
 
-            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-5">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-5">
               <h3 className="text-base font-semibold mb-3">All Lessons ({lessons.length})</h3>
               <div className="divide-y divide-slate-200">
                 {lessons.map((l) => (
@@ -1666,7 +1680,7 @@ export default function VaultAdminPage() {
             <h2 className="text-2xl font-semibold">Categories</h2>
             <form
               onSubmit={handleCreateCategory}
-              className="rounded-xl border border-slate-200 bg-white shadow-xs p-5 grid sm:grid-cols-3 gap-3"
+              className="rounded-xl border border-slate-200 bg-white shadow-sm p-5 grid sm:grid-cols-3 gap-3"
             >
               <input
                 required
@@ -1689,7 +1703,7 @@ export default function VaultAdminPage() {
               </button>
             </form>
 
-            <div className="rounded-xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-200">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-200">
               {categories.map((c) => (
                 <div key={c.id} className="p-4 flex items-center justify-between gap-4">
                   <div>
@@ -1715,7 +1729,7 @@ export default function VaultAdminPage() {
         {activeTab === 'settings' && (
           <div className="space-y-5 max-w-2xl">
             <h2 className="text-2xl font-semibold">Vault Settings</h2>
-            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 space-y-3 text-sm">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-3 text-sm">
               <div className="flex justify-between py-2 border-b border-slate-200">
                 <span className="text-slate-500">Signed-in Vault Admin</span>
                 <span>{admin?.email}</span>
